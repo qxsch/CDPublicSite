@@ -594,13 +594,13 @@ const rings = [
     animation-delay: calc(var(--i) * 1.5s);
   }
   .on .cur {
-    animation: blink 1s steps(1) infinite;
+    animation: sbx-blink 1s steps(1) infinite;
   }
   .on .blink {
-    animation: blink 1.6s ease-in-out infinite;
+    animation: sbx-blink 1.6s ease-in-out infinite;
   }
   .on .glow {
-    animation: pulse 3.2s ease-in-out infinite;
+    animation: sbx-pulse 3.2s ease-in-out infinite;
   }
   .on .comet {
     opacity: 1;
@@ -640,7 +640,7 @@ const rings = [
     animation-delay: var(--d);
   }
   .on .ring {
-    animation: ring 9s ease-in-out infinite;
+    animation: sbx-ring 9s ease-in-out infinite;
     animation-delay: calc(var(--i) * 3s);
   }
 
@@ -661,12 +661,12 @@ const rings = [
       opacity: 0;
     }
   }
-  @keyframes blink {
+  @keyframes sbx-blink {
     50% {
       opacity: 0.15;
     }
   }
-  @keyframes pulse {
+  @keyframes sbx-pulse {
     50% {
       opacity: 0.62;
       transform: scale(1.1);
@@ -781,7 +781,7 @@ const rings = [
       transform: scaleX(1);
     }
   }
-  @keyframes ring {
+  @keyframes sbx-ring {
     0% {
       opacity: 0;
     }
