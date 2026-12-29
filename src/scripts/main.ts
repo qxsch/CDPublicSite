@@ -1,6 +1,7 @@
 import './scroll';
 import './metrics';
 import './architecture';
+import { pickRelease } from '../lib/release';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T>(sel));
@@ -387,7 +388,8 @@ if (motionBtn) {
 }
 
 (async () => {
-  const release = await cached<any>('cd-release', `${GH}/releases/latest`, 30 * 60_000);
+  // The age check runs on every page view, so a release that was too young for the cached list is picked up once it is old enough.
+  const release = pickRelease(await cached<any[]>('cd-releases', `${GH}/releases?per_page=20`, 30 * 60_000));
   if (release?.tag_name) {
     const version = String(release.tag_name).replace(/^v/, '');
     $$('[data-release-version]').forEach((el) => (el.textContent = version));

@@ -7,7 +7,7 @@ The public site for [Container Desktop](https://github.com/qxsch/ContainerDeskto
 `.github/workflows/deploy.yml` builds and publishes everything to GitHub Pages, in this order:
 
 1. **demo**: checks out `qxsch/ContainerDesktop` (`main` by default), compiles its UI (Leptos) to WebAssembly with `trunk build --release` and stores the result as the `demo` artifact. The build is the app's own demo mode (mock data), with the "update available" banner hidden.
-2. **site**: downloads the demo into `public/demo`, runs `npm run build` and uploads `dist` as the Pages artifact. The latest release (version and download links) is read from the GitHub API at build time.
+2. **site**: downloads the demo into `public/demo`, runs `npm run build` and uploads `dist` as the Pages artifact. The latest release (version and download links) is read from the GitHub API at build time. Pre-releases and drafts are never offered, and neither is a release that was published less than 2 hours ago (`MIN_RELEASE_AGE_MS` in `src/lib/release.ts`): the one before it is offered until it has had time to settle. The browser applies the same rule when it refreshes the version and links.
 3. **deploy**: publishes the artifact to Pages (skipped on pull requests, which only build).
 
 It runs on every push to `main`, daily at 04:17 UTC (so new app commits and releases show up without touching this repo), on pull requests (build only), by hand, and on demand from the app repo:

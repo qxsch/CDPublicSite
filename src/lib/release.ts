@@ -26,6 +26,19 @@ const FALLBACK: Release = {
   downloads: {},
 };
 
+// A release is only offered once it has been public for this long, so a freshly cut one (assets still
+// uploading, problems still being found) is skipped in favour of the one before it.
+export const MIN_RELEASE_AGE_MS = 2 * 60 * 60 * 1000;
+
+// Takes the GitHub "list releases" payload. Drafts and pre-releases are never offered. Picks the newest release that is at
+// least MIN_RELEASE_AGE_MS old, or the newest stable one when there is nothing older, so the page never ends up without a version.
+export function pickRelease(list: unknown, now: number = Date.now()): any | undefined {
+  const stable = (Array.isArray(list) ? list : [])
+    .filter((r) => r && !r.draft && !r.prerelease && Number.isFinite(Date.parse(r.published_at)))
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+  return stable.find((r) => now - Date.parse(r.published_at) >= MIN_RELEASE_AGE_MS) ?? stable[0];
+}
+
 // ContainerDesktop-0.21.0-x64-full.msi, ContainerDesktop-0.21.0-macos-arm64-ui.dmg, ...
 export function classifyAsset(name: string): AssetKey | undefined {
   const win = /^ContainerDesktop-[\d.]+-(x64|arm64)-(full|ui)\.msi$/i.exec(name);
@@ -55,9 +68,11 @@ export async function getRelease(): Promise<Release> {
     const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'cdpublicsite' };
     const token = process.env.GITHUB_TOKEN;
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, { headers, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(String(res.status));
-    return toRelease(await res.json());
+    const picked = pickRelease(await res.json());
+    if (!picked) throw new Error('no published release');
+    return toRelease(picked);
   } catch (e) {
     console.warn(`[release] using fallback data: ${(e as Error).message}`);
     return FALLBACK;
