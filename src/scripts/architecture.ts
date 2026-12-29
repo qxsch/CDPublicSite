@@ -23,10 +23,11 @@ if (root && !html.classList.contains('rm') && !html.classList.contains('no3d')) 
 
   // The chapter marks on the rail are buttons. Each carries where it lands as a share of the scroll travel (data-go), the
   // reverse of progress() in arch/film.ts. The page's own smooth scrolling does the flight, and the film follows the scroll.
+  const stage = root.querySelector<HTMLElement>('[data-stage]')!;
   root.querySelectorAll<HTMLElement>('[data-go]').forEach((el) =>
     el.addEventListener('click', () => {
       const r = root.getBoundingClientRect();
-      scrollTo({ top: Math.round(scrollY + r.top + (r.height - innerHeight) * Number(el.dataset.go)) });
+      scrollTo({ top: Math.round(scrollY + r.top + (r.height - stage.clientHeight) * Number(el.dataset.go)) });
     }),
   );
 

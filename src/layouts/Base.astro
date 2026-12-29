@@ -52,10 +52,20 @@ const ogImage = new URL(asset('og.png'), Astro.site);
         var os = matchMedia('(prefers-reduced-motion: reduce)').matches;
         var reduce = pref === 'reduced' || (pref !== 'full' && os);
         d.classList.toggle('rm', reduce);
-        // The 3D film needs WebGL 2 and room to breathe; everyone else gets the still version of the section.
+        // The 3D film needs a hardware-accelerated WebGL 2 context (phones included). Without canvas or WebGL 2, or with only a software renderer, the visitor gets the still version of the section.
+        // ?3d=on forces the film anyway (a remote desktop session or a machine without a GPU renders in software), ?3d=off forces the still version, ?3d=auto decides again. The choice is remembered.
+        var pref3d = null;
+        try {
+          var q3 = new URLSearchParams(location.search).get('3d');
+          if (q3 === 'on' || q3 === 'off') localStorage.setItem('cd-3d', q3);
+          else if (q3 === 'auto') localStorage.removeItem('cd-3d');
+          pref3d = localStorage.getItem('cd-3d');
+        } catch (e) {}
         var gl = null;
-        try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
-        d.classList.toggle('no3d', !gl || innerWidth < 860);
+        if (pref3d !== 'off') {
+          try { gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: pref3d !== 'on' }); } catch (e) {}
+        }
+        d.classList.toggle('no3d', !gl);
         d.dataset.motionOs = os ? 'reduce' : 'full';
         d.dataset.motionPref = pref || 'system';
       })();

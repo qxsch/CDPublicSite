@@ -7,7 +7,7 @@ import { captions, tags, END } from '../../data/arch';
 import { makeRig, type Key } from './rig';
 import { buildWorld } from './world';
 import * as tx from './textures';
-import { clamp, seg } from './util';
+import { clamp, seg, smooth } from './util';
 
 export interface AssetUrls {
   die: string;
@@ -140,16 +140,20 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
   ro.observe(stage);
 
   const rig = makeRig(KEYS);
-  const tagEls = Array.from(root.querySelectorAll<HTMLElement>('[data-tag]')).map((el) => ({ el, def: tags.find((t) => t.id === el.dataset.tag)! }));
+  const tagEls = Array.from(root.querySelectorAll<HTMLElement>('[data-tag]')).map((el) => {
+    const def = tags.find((t) => t.id === el.dataset.tag)!;
+    return { el, def, pill: el.querySelector<HTMLElement>('.pill')!, pw: 0, ph: 0, side: def.side ?? 'r', nx: 0, ny: 0 };
+  });
   const capEls = Array.from(root.querySelectorAll<HTMLElement>('[data-cap]'));
   const chapEls = Array.from(root.querySelectorAll<HTMLElement>('[data-chap]'));
   let chapNow = -2;
   const v = new THREE.Vector3();
 
   const progress = () => {
-    // The chapter marks in architecture.ts scroll to the reverse of this.
+    // The chapter marks in architecture.ts scroll to the reverse of this. The pin is 100svh, which holds still when a phone's
+    // address bar slides away, so its height (and not innerHeight) is what the scroll travel is measured against.
     const r = root.getBoundingClientRect();
-    const travel = r.height - innerHeight;
+    const travel = r.height - stage.clientHeight;
     return travel > 1 ? clamp(-r.top / travel) * END : 0;
   };
 
@@ -159,6 +163,7 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
   let last = 0;
   let slow = 0;
   let first = true;
+  let lastW = 0;
 
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
@@ -173,8 +178,8 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
     chipLight.intensity = 800 * world.chipLightK(sm);
     rig.at(sm, camera, time, override !== null ? 0 : 1, Math.max(1, 1.6 / camera.aspect));
     // From the first caption on, the picture sits a little right of centre, so the words have the left third to themselves.
-    // During the three close-ups there is no text, so the picture comes back to the middle.
-    const shift = 0.075 * seg(sm, 0.1, 0.17) * (1 - seg(sm, 0.91, 0.935) * (1 - seg(sm, 1.04, 1.06)));
+    // During the three close-ups there is no text, so the picture comes back to the middle. On a tall screen the words sit above and below the picture instead, so it stays centred.
+    const shift = 0.075 * seg(camera.aspect, 0.9, 1.3) * seg(sm, 0.1, 0.17) * (1 - seg(sm, 0.91, 0.935) * (1 - seg(sm, 1.04, 1.06)));
     if (shift > 1e-4) {
       const fw = stage.clientWidth;
       const fh = stage.clientHeight;
@@ -185,7 +190,12 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
     // captions, tags and the progress bar follow the same timeline
     const w = stage.clientWidth;
     const h = stage.clientHeight;
+    if (w !== lastW) {
+      lastW = w;
+      for (const t of tagEls) t.pw = t.ph = 0;
+    }
     scene.updateMatrixWorld();
+    const shown: { t: (typeof tagEls)[number]; k: number; x0: number; x: number; y0: number; y: number }[] = [];
     for (const t of tagEls) {
       const d = t.def;
       const a = world.anchor(d.id);
@@ -200,10 +210,46 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
         t.el.style.visibility = 'hidden';
         continue;
       }
+      const px = (v.x * 0.5 + 0.5) * w;
+      const py = (-v.y * 0.5 + 0.5) * h;
+      if (!t.pw) {
+        t.pw = t.pill.offsetWidth;
+        t.ph = t.pill.offsetHeight;
+      }
+      // The label sits beside its dot. If that would run it off the screen it goes to the other side, and it slides back in far enough to show whole.
+      const left = (s: 'l' | 'r') => (s === 'r' ? px + 26 : px - 26 - t.pw);
+      const spill = (s: 'l' | 'r') => Math.max(0, 8 - left(s)) + Math.max(0, left(s) + t.pw - (w - 8));
+      let side = d.side ?? 'r';
+      const other = side === 'r' ? 'l' : 'r';
+      if (spill(other) < spill(side)) side = other;
+      if (side !== t.side) {
+        t.side = side;
+        t.el.classList.toggle('l', side === 'l');
+        t.el.classList.toggle('r', side === 'r');
+      }
+      const x0 = left(side);
+      shown.push({ t, k, x0, x: Math.max(8, Math.min(x0, w - 8 - t.pw)), y0: py - 18, y: py - 18 });
       t.el.style.visibility = 'visible';
       t.el.style.opacity = k.toFixed(3);
-      t.el.style.transform = `translate3d(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px, 0)`;
+      t.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
     }
+    // Two labels never pile up: the lower one steps aside, by as much as the upper one is showing and as much as they overlap, so nothing jumps.
+    shown.sort((p, q) => p.y0 - q.y0);
+    shown.forEach((b, i) => {
+      for (let j = 0; j < i; j++) {
+        const a = shown[j];
+        const ox = Math.min(a.x + a.t.pw, b.x + b.t.pw) - Math.max(a.x, b.x) + 4;
+        const oy = a.y + a.t.ph + 4 - b.y;
+        if (ox > 0 && oy > 0) b.y += oy * smooth(clamp(ox / 10)) * a.k;
+      }
+      const nx = Math.round(b.x - b.x0);
+      const ny = Math.round(b.y - b.y0);
+      if (nx !== b.t.nx || ny !== b.t.ny) {
+        b.t.nx = nx;
+        b.t.ny = ny;
+        b.t.pill.style.transform = nx || ny ? `translate(${nx}px, ${ny}px)` : '';
+      }
+    });
     let capk = 0;
     captions.forEach((c, i) => {
       const k = seg(sm, c.from, c.from + 0.025) * (1 - seg(sm, c.to - 0.025, c.to));

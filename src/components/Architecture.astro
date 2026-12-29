@@ -80,7 +80,7 @@ const modes = tags.filter((t) => t.strong);
     <div class="bar" aria-hidden="true"><i></i></div>
   </div>
 
-  <!-- The still version: reduced motion, small screens, no WebGL. -->
+  <!-- The still version: reduced motion, and browsers without hardware-accelerated WebGL 2. -->
   <div class="still container">
     <div class="still-head">
       <span class="eyebrow">Under the hood</span>
@@ -387,6 +387,80 @@ const modes = tags.filter((t) => t.strong);
     transform-origin: 0 50%;
     transform: scaleX(var(--arch-s, 0));
     background: var(--grad);
+  }
+
+  /* ------------------------------------------------------------ tall and narrow screens (phones) */
+  /* The words take the width of the screen and sit above and below the picture, which stays centred (film.ts). */
+  @media (max-aspect-ratio: 1/1) {
+    .cap.left,
+    .cap.top {
+      right: var(--edge);
+      max-width: 34rem;
+    }
+    .cap.top {
+      top: 11svh;
+    }
+    .cap.left {
+      bottom: 12svh;
+    }
+    .cap h2 {
+      font-size: clamp(26px, 7.4vw, 44px);
+    }
+    .scrim {
+      background: linear-gradient(180deg, rgba(4, 6, 10, 0.84) 0%, rgba(4, 6, 10, 0.55) 22%, transparent 42%, transparent 58%, rgba(4, 6, 10, 0.55) 78%, rgba(4, 6, 10, 0.84) 100%);
+    }
+  }
+  /* The labels shrink to their name, and wrap rather than run off the screen. A phone on its side is short rather than narrow, so it gets the same labels and smaller words. */
+  @media (max-width: 760px), (max-height: 520px) {
+    .pill {
+      width: max-content;
+      max-width: 170px;
+      white-space: normal;
+      padding: 6px 10px;
+      gap: 7px;
+    }
+    .txt small {
+      display: none;
+    }
+    .txt b {
+      font-size: 12px;
+      line-height: 1.25;
+    }
+    .tag.strong .pill {
+      padding: 8px 12px 8px 9px;
+    }
+    .tag.strong .txt b {
+      font-size: 14px;
+    }
+    .pill em {
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+    }
+  }
+  @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+    .cap.top,
+    .cap.center {
+      top: 76px;
+    }
+    .cap.left {
+      bottom: 14svh;
+    }
+    .cap h2 {
+      font-size: clamp(22px, 3.2vw, 30px);
+    }
+    .cap p {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+  }
+  @media (max-width: 420px) {
+    .rail button {
+      padding-inline: 7px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+    }
   }
 
   /* ------------------------------------------------------------ the still version */
