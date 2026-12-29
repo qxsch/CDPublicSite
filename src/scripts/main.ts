@@ -162,54 +162,29 @@ if (dialog && filmVideo) {
 }
 
 /* -------------------------------------------------------------------- demo */
-const demo = $('[data-demo]');
-if (demo) {
-  const viewport = $('[data-demo-viewport]', demo)!;
-  const launch = $('[data-demo-launch]', demo);
-  const loading = $('[data-demo-loading]', demo);
-  const restart = $('[data-demo-restart]', demo);
-  const wide = matchMedia('(min-width: 1024px)');
-  let frame: HTMLIFrameElement | null = null;
-  let ro: ResizeObserver | null = null;
-
-  const fit = () => {
-    if (frame) frame.style.transform = `scale(${viewport.clientWidth / 1440})`;
-  };
-  const stop = () => {
-    ro?.disconnect();
-    frame?.remove();
-    frame = null;
-    viewport.classList.remove('live');
-    if (loading) loading.hidden = true;
-    if (restart) restart.hidden = true;
-  };
-  const start = () => {
-    // The app needs a desktop-sized window: it is never loaded on narrow screens.
-    if (!wide.matches || frame) return;
-    if (loading) loading.hidden = false;
-    frame = document.createElement('iframe');
-    frame.title = 'Container Desktop, live demo with sample data';
-    frame.allow = 'clipboard-write';
-    frame.addEventListener('load', () => {
-      if (loading) loading.hidden = true;
-      viewport.classList.add('live');
-      if (restart) restart.hidden = false;
-    });
-    frame.src = demo.dataset.demoSrc!;
-    viewport.append(frame);
-    ro = new ResizeObserver(fit);
-    ro.observe(viewport);
-    fit();
-  };
-
-  launch?.addEventListener('click', start);
-  restart?.addEventListener('click', () => {
-    stop();
-    start();
-  });
-  wide.addEventListener('change', () => {
-    if (!wide.matches) stop();
-  });
+// The demo is the app itself, so it gets a window of its own: centred, sized to the screen, and brought forward by the next click.
+// Modified clicks and browsers that refuse pop-ups use the link as it is (a new tab).
+const demoLinks = $$<HTMLAnchorElement>('[data-demo-open]');
+if (demoLinks.length) {
+  let demoWin: Window | null = null;
+  demoLinks.forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (demoWin && !demoWin.closed) {
+        e.preventDefault();
+        demoWin.focus();
+        return;
+      }
+      const s = window.screen as Screen & { availLeft?: number; availTop?: number };
+      // The size is that of the page area; the browser adds its own title bar on top.
+      const w = Math.min(1440, s.availWidth - 48);
+      const h = Math.min(960, s.availHeight - 120);
+      const left = Math.round((s.availLeft ?? 0) + (s.availWidth - w) / 2);
+      const top = Math.round((s.availTop ?? 0) + (s.availHeight - h - 80) / 2);
+      demoWin = window.open(a.href, 'container-desktop-demo', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+      if (demoWin) e.preventDefault();
+    }),
+  );
 }
 
 /* ------------------------------------------------------------ copy buttons */

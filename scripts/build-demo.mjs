@@ -1,5 +1,5 @@
 // Builds the real Container Desktop UI (Leptos, compiled to WebAssembly) in its demo mode and
-// drops it into public/demo, so the site can run it in an iframe.
+// drops it into public/demo, so the site can open it in a window of its own.
 //
 //   npm run demo                     clone qxsch/ContainerDesktop (main) into .demo-src and build it
 //   CD_SRC=C:\path\to\ContainerDesktop npm run demo      build from an existing checkout instead
