@@ -18,6 +18,8 @@ const films = [
   {
     id: 'whats-new',
     kicker: "What's new",
+    // What the player calls this film when it offers it after the other one.
+    offer: "What's new in 0.20.0",
     title: 'Agents. Sandboxes. Security.',
     text: 'Everything that landed since 0.10.',
     time: '2:48',
@@ -61,6 +63,37 @@ const films = [
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
       <video controls playsinline preload="none" data-film-video></video>
+      <!-- When a film ends, the player offers the next one (main.ts). Both films have a card here, and the script shows the one that follows. -->
+      <div class="up-next" data-up-next role="region" aria-label="Up next">
+        <div class="up-inner">
+          <span class="eyebrow">You might also like</span>
+          {
+            films.map((f) => (
+              <button class={`next-card ${f.tone}`} type="button" data-next={f.id} hidden aria-label={`Play next film: ${f.offer ?? f.kicker}, ${f.time}`}>
+                <span class="thumb">
+                  <Image src={f.poster} alt="" widths={[480, 800]} sizes="(min-width: 900px) 430px, 56vw" format="webp" quality={78} loading="lazy" />
+                  <span class="shade"></span>
+                  <span class="go" aria-hidden="true">
+                    <span class="disc">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z" /></svg>
+                    </span>
+                  </span>
+                  <span class="time mono">{f.time}</span>
+                </span>
+                <span class="meta">
+                  <span class="name">{f.offer ?? f.kicker}</span>
+                  <span class="line">{f.title}</span>
+                  <span class="cta" aria-hidden="true">Play</span>
+                </span>
+              </button>
+            ))
+          }
+          <button class="btn btn-sm replay" type="button" data-replay aria-label="Replay">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+            <span class="lbl">Replay</span>
+          </button>
+        </div>
+      </div>
     </div>
   </dialog>
 </section>
@@ -223,6 +256,243 @@ const films = [
   }
   .close:hover {
     background: rgba(8, 12, 19, 0.95);
+  }
+
+  /* ---- up next: when a film ends, the player offers the other one ---- */
+  .up-next {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: clamp(12px, 3vw, 44px);
+    background:
+      radial-gradient(70% 90% at 50% 115%, rgba(var(--accent-2-rgb), 0.3), transparent 70%),
+      rgba(4, 7, 12, 0.74);
+    backdrop-filter: blur(24px) saturate(1.4);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.7s var(--ease),
+      visibility 0s linear 0.7s;
+  }
+  .up-next.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.7s var(--ease);
+  }
+  .up-inner {
+    display: grid;
+    justify-items: center;
+    gap: clamp(10px, 1.8vw, 22px);
+    width: min(800px, 100%);
+  }
+  .next-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: clamp(14px, 2vw, 24px);
+    overflow: hidden;
+    color: var(--text);
+    text-align: left;
+    background: rgba(10, 15, 24, 0.74);
+    cursor: pointer;
+    box-shadow: 0 40px 90px -30px rgba(var(--accent-rgb), 0.5);
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+    transition:
+      opacity 0.8s var(--ease) 0.1s,
+      transform 0.9s var(--ease) 0.1s,
+      border-color 0.3s;
+  }
+  .next-card[hidden] {
+    display: none;
+  }
+  .next-card.violet {
+    box-shadow: 0 40px 90px -30px rgba(var(--accent-2-rgb), 0.65);
+  }
+  .up-next.show .next-card {
+    opacity: 1;
+    transform: none;
+  }
+  .next-card:hover {
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+  .next-card.violet:hover {
+    border-color: rgba(var(--accent-2-rgb), 0.7);
+  }
+  .thumb {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .thumb :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.4s var(--ease);
+  }
+  .next-card:hover .thumb :global(img),
+  .next-card:focus-visible .thumb :global(img) {
+    transform: scale(1.06);
+  }
+  .thumb .shade {
+    background:
+      linear-gradient(90deg, transparent 55%, rgba(10, 15, 24, 0.75)),
+      linear-gradient(0deg, rgba(8, 12, 19, 0.55), transparent 50%);
+  }
+  .go {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+  }
+  .disc {
+    display: grid;
+    place-items: center;
+    width: clamp(40px, 5.4vw, 70px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(16px) saturate(1.6);
+    transition: transform 0.5s var(--ease), background 0.4s;
+  }
+  .disc svg {
+    width: 44%;
+    height: 44%;
+    margin-left: 6%;
+  }
+  .next-card:hover .disc,
+  .next-card:focus-visible .disc {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.26);
+  }
+  .thumb .time {
+    position: absolute;
+    z-index: 2;
+    left: clamp(10px, 1.4vw, 16px);
+    bottom: clamp(10px, 1.4vw, 16px);
+  }
+  .meta {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: clamp(6px, 1vw, 12px);
+    padding: clamp(12px, 2.6vw, 34px);
+  }
+  .name {
+    font-size: clamp(18px, 2.7vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  .line {
+    color: var(--text-2);
+    font-size: clamp(12.5px, 1.2vw, 16px);
+    line-height: 1.4;
+  }
+  .cta {
+    margin-top: clamp(2px, 0.8vw, 10px);
+    padding: 8px 18px;
+    border-radius: 999px;
+    color: #061018;
+    background: var(--grad);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    box-shadow: 0 10px 30px -8px rgba(var(--accent-rgb), 0.55);
+    transition: filter 0.3s, transform 0.4s var(--ease);
+  }
+  .next-card:hover .cta,
+  .next-card:focus-visible .cta {
+    filter: brightness(1.1) saturate(1.1);
+    transform: translateY(-1px);
+  }
+  :global(html.rm) .up-next {
+    transition: none;
+  }
+  :global(html.rm) .next-card {
+    opacity: 1;
+    transform: none;
+    transition: border-color 0.3s;
+  }
+
+  /* The player never grows taller than the screen, which matters for a phone on its side. */
+  @media (max-height: 560px) {
+    .film-dialog {
+      width: min(1200px, 94vw, calc((100dvh - 48px) * 16 / 9));
+    }
+  }
+  /* A small screen has little room: the card keeps its picture and its name. Along the top runs a band with the replay button, the heading and the close button, and the card takes the rest. */
+  @media (max-width: 640px) {
+    .close {
+      top: 8px;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+    }
+    .close svg {
+      width: 18px;
+      height: 18px;
+    }
+    .up-next {
+      padding: 6px 12px 12px;
+    }
+    .up-inner {
+      align-self: stretch;
+      align-items: center;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 0;
+    }
+    .up-inner .eyebrow {
+      height: 36px;
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+    }
+    .thumb {
+      aspect-ratio: 16 / 9;
+    }
+    .meta {
+      padding: 10px 12px;
+      gap: 4px;
+    }
+    .name {
+      font-size: 16px;
+    }
+    .line {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      font-size: 12px;
+    }
+    .cta,
+    .thumb .time,
+    .replay .lbl {
+      display: none;
+    }
+    .replay {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 34px;
+      min-height: 34px;
+      padding: 0;
+    }
+  }
+  @media (max-width: 380px) {
+    .line {
+      display: none;
+    }
   }
 
   @media (max-width: 860px) {

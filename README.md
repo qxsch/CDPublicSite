@@ -48,7 +48,7 @@ Without it the site still builds; the demo section just has nothing to launch.
 
 Most of it follows the latest GitHub release by itself: version, download links, the star count and the demo (rebuilt daily). The story is edited in `src/data/story.ts`; its screenshots live in `src/assets/shots` (dark theme, 1440x1000 at 2x).
 
-The two films in `public/media` are encoded from the Hyperframes sources of the product tour and the "what's new" film.
+The two films in `public/media` are encoded from the Hyperframes sources of the product tour and the "what's new" film. The player offers the other film when one ends, so the two play back and forth (`Films.astro` and the films block in `src/scripts/main.ts`). The offer calls the second film "What's new in 0.20.0" (`offer` in the `films` list of `Films.astro`), so change that text when the film is cut again for a later release.
 
 ## The architecture film
 

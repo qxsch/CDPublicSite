@@ -132,15 +132,30 @@ const filmVideo = $<HTMLVideoElement>('[data-film-video]');
 if (dialog && filmVideo) {
   const sources = new Map<string, string>();
   $$('.film[data-src]').forEach((c) => sources.set(c.dataset.film!, c.dataset.src!));
+  const ids = [...sources.keys()];
+  // When a film ends, the player offers the next one: the other film, and after that the first again, and so on.
+  const upNext = $<HTMLElement>('[data-up-next]');
+  const cards = $$<HTMLButtonElement>('[data-next]');
+  let current = '';
+
+  const offer = (on: boolean) => {
+    upNext?.classList.toggle('show', on);
+    filmVideo.inert = on;
+  };
 
   const open = (id: string) => {
     const src = sources.get(id);
     if (!src) return;
+    current = id;
+    offer(false);
+    // The pictures in the offer are small. Fetching them now means they are there when the film ends.
+    cards.forEach((c) => c.querySelector('img')?.setAttribute('loading', 'eager'));
     filmVideo.src = src;
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     filmVideo.play().catch(() => {});
   };
   const close = () => {
+    offer(false);
     filmVideo.pause();
     filmVideo.removeAttribute('src');
     filmVideo.load();
@@ -156,8 +171,35 @@ if (dialog && filmVideo) {
     filmVideo.pause();
   });
   dialog.addEventListener('close', () => {
+    offer(false);
     filmVideo.pause();
     filmVideo.removeAttribute('src');
+  });
+
+  filmVideo.addEventListener('ended', () => {
+    if (!upNext || ids.length < 2) return;
+    // The offer sits in the player, so a film that ended in full screen steps back out to show it.
+    const v = filmVideo as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean; webkitExitFullscreen?: () => void };
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen?.();
+    const next = ids[(ids.indexOf(current) + 1) % ids.length];
+    cards.forEach((c) => (c.hidden = c.dataset.next !== next));
+    offer(true);
+    cards.find((c) => !c.hidden)?.focus({ preventScroll: true });
+  });
+  // Playing again by any other means (the keyboard, a replay) puts the offer away.
+  filmVideo.addEventListener('play', () => offer(false));
+  cards.forEach((c) =>
+    c.addEventListener('click', () => {
+      open(c.dataset.next!);
+      filmVideo.focus({ preventScroll: true });
+    }),
+  );
+  $('[data-replay]')?.addEventListener('click', () => {
+    offer(false);
+    filmVideo.currentTime = 0;
+    filmVideo.play().catch(() => {});
+    filmVideo.focus({ preventScroll: true });
   });
 }
 
