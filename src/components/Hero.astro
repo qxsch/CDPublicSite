@@ -1,0 +1,265 @@
+---
+import Window from './Window.astro';
+import DownloadMenu from './DownloadMenu.astro';
+import { asset } from '../lib/url';
+import overview from '../assets/shots/overview.webp';
+import type { Release } from '../lib/release';
+
+interface Props {
+  release: Release;
+}
+const { release } = Astro.props;
+---
+
+<section class="hero" id="top">
+  <div class="hero-media" aria-hidden="true">
+    <video
+      class="hero-video"
+      muted
+      loop
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      poster={asset('media/hero-poster.webp')}
+      data-hero-video
+      data-src={asset('media/hero-loop.mp4')}></video>
+    <div class="hero-wash"></div>
+    <div class="hero-aurora"></div>
+    <div class="hero-grid"></div>
+  </div>
+
+  <div class="container hero-inner">
+    <a class="pill" href={release.url} target="_blank" rel="noopener" data-reveal>
+      <span class="dot"></span>
+      <span>Version <span data-release-version>{release.version}</span></span>
+      <span class="sep">·</span>
+      <span>Free &amp; open source</span>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg>
+    </a>
+
+    <h1 class="display" data-reveal style="--d:1">
+      Your containers.<br />
+      <span class="grad-text">Right on your desktop.</span>
+    </h1>
+
+    <p class="lead" data-reveal style="--d:2">
+      One beautiful window for Docker, Compose, Kubernetes and security, with room for your own agents. No account needed.
+    </p>
+
+    <div class="cta" data-reveal style="--d:3">
+      <DownloadMenu release={release} />
+      <button class="btn" type="button" data-film="tour">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z"></path></svg>
+        Watch the film
+      </button>
+    </div>
+
+    <p class="meta" data-reveal style="--d:4">
+      <span>Windows 11</span><span>macOS 13+</span>
+      <button class="copy" type="button" data-copy="winget install qxsch.ContainerDesktop" aria-label="Copy winget command">
+        <code>winget install qxsch.ContainerDesktop</code>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 012-2h9"></path></svg>
+      </button>
+    </p>
+  </div>
+
+  <div class="hero-window-wrap container">
+    <div class="hero-window" data-scrub="hero">
+      <Window image={overview} alt="Container Desktop overview: live CPU, memory, network and disk charts for the engine and every container" loading="eager" sizes="(min-width: 1240px) 1180px, 92vw" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    padding-top: calc(var(--nav-h) + clamp(72px, 12vh, 150px));
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  /* ---- background film ---- */
+  .hero-media {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: min(100svh + 220px, 1100px);
+    z-index: -1;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .hero-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.62;
+    transform: scale(1.08);
+    filter: saturate(1.15) contrast(1.05);
+    will-change: transform;
+  }
+  /* The poster frame doubles as the fallback (reduced motion, data saver, no JS). */
+  .hero-wash {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 80% at 50% 0%, transparent 30%, var(--bg) 100%),
+      linear-gradient(180deg, rgba(8, 12, 19, 0.55) 0%, rgba(8, 12, 19, 0.25) 30%, rgba(8, 12, 19, 0.75) 78%, var(--bg) 100%);
+  }
+  .hero-aurora {
+    position: absolute;
+    inset: -20% -10% 0;
+    background:
+      radial-gradient(46% 38% at 18% 8%, rgba(var(--accent-rgb), 0.28), transparent 70%),
+      radial-gradient(42% 36% at 86% 4%, rgba(var(--accent-2-rgb), 0.34), transparent 70%),
+      radial-gradient(30% 30% at 60% 60%, rgba(244, 114, 182, 0.1), transparent 70%);
+    mix-blend-mode: screen;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 72px 72px;
+    opacity: 0.35;
+    mask: radial-gradient(70% 60% at 50% 20%, #000, transparent 75%);
+    -webkit-mask: radial-gradient(70% 60% at 50% 20%, #000, transparent 75%);
+  }
+  @keyframes drift {
+    from {
+      transform: translate3d(-2%, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(2%, 3%, 0) scale(1.08);
+    }
+  }
+
+  /* ---- copy ---- */
+  .hero-inner {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: clamp(22px, 3vw, 34px);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(12, 18, 29, 0.55);
+    backdrop-filter: blur(14px);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    transition: border-color 0.3s, color 0.3s;
+  }
+  .pill:hover {
+    color: var(--text);
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+  .pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16);
+  }
+  .pill .sep {
+    opacity: 0.4;
+  }
+  h1 {
+    font-size: clamp(42px, 7.4vw, 112px);
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    text-shadow: 0 8px 60px rgba(8, 12, 19, 0.6);
+  }
+  .lead {
+    max-width: 640px;
+    font-size: clamp(18px, 1.9vw, 24px);
+    line-height: 1.4;
+    color: #b4bfd2;
+    text-wrap: balance;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px 22px;
+    font-size: 14px;
+    color: var(--text-3);
+  }
+  .copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(12, 18, 29, 0.6);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: border-color 0.25s, color 0.25s;
+  }
+  .copy:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .copy code {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .copy.done {
+    color: var(--ok);
+    border-color: rgba(52, 211, 153, 0.5);
+  }
+
+  /* ---- the app, rising ---- */
+  .hero-window-wrap {
+    margin-top: clamp(56px, 8vw, 110px);
+    perspective: 1800px;
+    perspective-origin: 50% 0%;
+  }
+  .hero-window {
+    --p: 0;
+    max-width: 1180px;
+    margin-inline: auto;
+    transform-origin: 50% 0%;
+    transform: rotateX(calc((1 - var(--p)) * 16deg)) translateY(calc((1 - var(--p)) * 40px)) scale(calc(0.93 + var(--p) * 0.07));
+    opacity: calc(0.55 + var(--p) * 0.45);
+    will-change: transform;
+  }
+  .hero-window::before {
+    content: "";
+    position: absolute;
+    inset: 8% 6% -6%;
+    z-index: -1;
+    border-radius: 40px;
+    background: var(--grad);
+    filter: blur(90px);
+    opacity: calc(0.18 + var(--p) * 0.22);
+  }
+  .hero-window {
+    position: relative;
+  }
+
+  :global(html.rm) .hero-aurora {
+    animation: none;
+  }
+  :global(html.rm) .hero-window {
+    transform: none;
+    opacity: 1;
+  }
+</style>

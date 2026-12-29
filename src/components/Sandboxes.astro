@@ -1,0 +1,938 @@
+---
+import { Image } from 'astro:assets';
+import Window from './Window.astro';
+import agentsShot from '../assets/shots/agents.webp';
+import profilesShot from '../assets/shots/profiles.webp';
+
+// Crop of the Profiles screen (2400 x 1667): the table only, without the sidebar.
+const crop = { x: 440, y: 262, w: 1940, h: 660, full: 2400 };
+const cropStyle = `width:${(crop.full / crop.w) * 100}%;left:${(-crop.x / crop.w) * 100}%;top:${(-crop.y / crop.h) * 100}%`;
+
+const modes = [
+  {
+    n: 1,
+    title: 'Agent inside',
+    text: 'The agent lives in the VM. You watch it work in a real terminal.',
+    facts: ['Interactive terminal', 'Private microVM', 'One click launch'],
+    cmd: ['$', 'cdsbx attach agent-workspace'],
+    tone: '244, 114, 182',
+  },
+  {
+    n: 2,
+    title: 'Disposable jobs',
+    text: 'Your agent asks for a fresh VM, runs a job, and it is gone.',
+    facts: ['Approved profiles only', 'No host mounts', '15 min idle expiry'],
+    cmd: ['', 'create → exec → destroy'],
+    tone: '52, 211, 153',
+  },
+  {
+    n: 3,
+    title: 'Tools inside',
+    text: 'One persistent sandbox, handed to your agent with a revocable key.',
+    facts: ['Scoped, revocable key', 'Guest MCP tools', 'Copilot · Claude · VS Code'],
+    cmd: ['$', 'cd-mcp --sandbox agent-dev'],
+    tone: '139, 108, 255',
+  },
+];
+
+// Where the three mode cards sit on the Agents screenshot, in percent of the image.
+const rings = [
+  { n: 1, x: 19.2, y: 11, w: 25.5, h: 21.2, tone: modes[0].tone },
+  { n: 2, x: 45.7, y: 11, w: 25.5, h: 21.2, tone: modes[1].tone },
+  { n: 3, x: 72.2, y: 11, w: 25.5, h: 21.2, tone: modes[2].tone },
+];
+---
+
+<section class="section sbx" id="sandboxes">
+  <div class="container">
+    <div class="head" data-scrub>
+      <div class="row">
+        <span class="eyebrow">Agents &amp; sandboxes</span>
+        <span class="badge warn">Experimental · Full edition</span>
+      </div>
+      <h2 class="display">
+        <span class="ln">Three ways to</span>
+        <span class="ln tri">sandbox an agent.</span>
+      </h2>
+      <p>Every mode runs in a private microVM. You choose how much the agent gets to see.</p>
+    </div>
+
+    <div class="modes" data-scrub>
+      {
+        modes.map((m, i) => (
+          <article class="mode" style={`--i:${i};--tone:${m.tone}`} data-play>
+            <header>
+              <span class="num">{m.n}</span>
+              <h3>{m.title}</h3>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {m.n === 1 && <path d="M4 17l6-6-6-6M12 19h8" />}
+                {m.n === 2 && <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />}
+                {m.n === 3 && <path d="M15 7h3a5 5 0 010 10h-3M9 17H6A5 5 0 016 7h3M8 12h8" />}
+              </svg>
+            </header>
+
+            <div class="dia-wrap">
+              {m.n === 1 && (
+                <svg class="dia" viewBox="0 0 360 210" role="img" aria-label="An agent and its tools run together inside one private microVM, with a live terminal you can watch.">
+                  <defs>
+                    <linearGradient id="sbx-ag1" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#8b6cff" />
+                      <stop offset="1" stop-color="#6a49e8" />
+                    </linearGradient>
+                  </defs>
+                  <rect class="vm" x="14" y="34" width="332" height="162" rx="18" />
+                  <g transform="translate(30 24)">
+                    <rect width="62" height="20" rx="10" fill="#22d3ee" />
+                    <text class="tab" x="31" y="14" text-anchor="middle">microVM</text>
+                  </g>
+
+                  <g>
+                    <rect class="term-bg" x="30" y="58" width="196" height="126" rx="10" />
+                    <circle cx="43" cy="70" r="3" fill="#f87171" opacity=".75" />
+                    <circle cx="53" cy="70" r="3" fill="#fbbf24" opacity=".75" />
+                    <circle cx="63" cy="70" r="3" fill="#34d399" opacity=".75" />
+                    <circle class="blink" cx="188" cy="70" r="3" fill="#34d399" />
+                    <text class="m" x="196" y="73.5">live</text>
+                    <line x1="30" y1="80" x2="226" y2="80" stroke="rgba(148,163,184,.18)" />
+                    <text class="ty" style="--i:0" x="42" y="97"><tspan class="g">$</tspan> copilot</text>
+                    <text class="ty" style="--i:1" x="42" y="112"><tspan class="p">›</tspan> plan the refactor</text>
+                    <text class="ty" style="--i:2" x="42" y="127"><tspan class="g">+</tspan> edit src/api.rs</text>
+                    <text class="ty" style="--i:3" x="42" y="142"><tspan class="g">$</tspan> cargo test</text>
+                    <text class="ty" style="--i:4" x="42" y="157"><tspan class="g">✓</tspan> 42 passed</text>
+                    <text class="ty" x="42" y="172"><tspan class="g">$</tspan></text>
+                    <rect class="cur" x="54" y="163" width="6" height="11" rx="1" fill="#cbd5e1" />
+                  </g>
+
+                  <path class="wire" d="M226 90 H248" />
+                  <path class="comet" style="--c:#a78bfa" pathLength="100" d="M226 90 H248" />
+                  <path class="wire" d="M290 108 V126" />
+                  <path class="comet" style="--c:#a78bfa;--cd:-1s" pathLength="100" d="M290 108 V126" />
+
+                  <rect class="glow" x="248" y="72" width="84" height="36" rx="10" fill="#7c5cff" />
+                  <rect x="248" y="72" width="84" height="36" rx="10" fill="url(#sbx-ag1)" />
+                  <text class="lbl" x="290" y="95">Agent</text>
+                  <rect x="248" y="126" width="84" height="36" rx="10" class="chip-t" />
+                  <text class="lbl dim" x="290" y="149">Tools</text>
+
+                  <g class="launch">
+                    <rect class="under" x="232" y="24" width="106" height="24" rx="12" />
+                    <rect x="232" y="24" width="106" height="24" rx="12" />
+                    <text x="285" y="40" text-anchor="middle">&gt;_ Launch agent</text>
+                  </g>
+                </svg>
+              )}
+
+              {m.n === 2 && (
+                <svg class="dia" viewBox="0 0 360 210" role="img" aria-label="An outside agent sends jobs to short-lived VMs that are created, run a command, and are destroyed again.">
+                  <defs>
+                    <linearGradient id="sbx-ag2" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#8b6cff" />
+                      <stop offset="1" stop-color="#6a49e8" />
+                    </linearGradient>
+                  </defs>
+                  <path class="wire" d="M100 105 C150 105 160 50 232 50" />
+                  <path class="wire" d="M100 105 H232" />
+                  <path class="wire" d="M100 105 C150 105 160 160 232 160" />
+                  <path class="comet" style="--c:#34d399" pathLength="100" d="M100 105 C150 105 160 50 232 50" />
+                  <path class="comet" style="--c:#34d399;--cd:-.7s" pathLength="100" d="M100 105 H232" />
+                  <path class="comet" style="--c:#34d399;--cd:-1.4s" pathLength="100" d="M100 105 C150 105 160 160 232 160" />
+
+                  <rect class="glow" x="14" y="76" width="86" height="58" rx="15" fill="#7c5cff" />
+                  <rect x="14" y="76" width="86" height="58" rx="15" fill="url(#sbx-ag2)" />
+                  <text class="lbl" x="57" y="110">Agent</text>
+                  <text class="jobs" x="166" y="95" text-anchor="middle">Jobs</text>
+
+                  {[
+                    { y: 27, name: 'job-a1', d: '0s' },
+                    { y: 82, name: 'job-b2', d: '-2s' },
+                    { y: 137, name: 'job-c3', d: '-4s' },
+                  ].map((j) => (
+                    <g transform={`translate(232 ${j.y})`}>
+                      <g class="job" style={`--d:${j.d}`}>
+                        <rect class="vm sm" width="116" height="46" rx="13" />
+                        <text class="m b" x="14" y="19">{j.name}</text>
+                        <circle class="dot" cx="102" cy="15" r="3.2" />
+                        <text class="st st-create" x="14" y="34">create</text>
+                        <text class="st st-exec" x="14" y="34">exec</text>
+                        <text class="st st-destroy" x="14" y="34">destroy</text>
+                        <rect class="track" x="60" y="31" width="42" height="3.4" rx="1.7" />
+                        <rect class="bar" x="60" y="31" width="42" height="3.4" rx="1.7" />
+                      </g>
+                    </g>
+                  ))}
+                </svg>
+              )}
+
+              {m.n === 3 && (
+                <svg class="dia" viewBox="0 0 360 210" role="img" aria-label="An outside agent reaches the tools of one persistent microVM through MCP, protected by a scoped, revocable key.">
+                  <defs>
+                    <linearGradient id="sbx-ag3" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#8b6cff" />
+                      <stop offset="1" stop-color="#6a49e8" />
+                    </linearGradient>
+                  </defs>
+                  <path class="wire" d="M92 105 H214" />
+                  <path class="comet" style="--c:#a78bfa" pathLength="100" d="M92 105 H214" />
+                  <path class="comet" style="--c:#a78bfa;--cd:-1.1s" pathLength="100" d="M92 105 H214" />
+
+                  <rect class="glow" x="14" y="76" width="78" height="58" rx="15" fill="#7c5cff" />
+                  <rect x="14" y="76" width="78" height="58" rx="15" fill="url(#sbx-ag3)" />
+                  <text class="lbl" x="53" y="110">Agent</text>
+                  <text class="jobs" x="126" y="93" text-anchor="middle">MCP</text>
+
+                  <g transform="translate(174 105)">
+                    <circle class="keybg" r="15" />
+                    <rect x="-6" y="-2" width="12" height="9" rx="2" fill="#fbbf24" />
+                    <path d="M-3.5 -2V-4.5a3.5 3.5 0 017 0V-2" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" />
+                  </g>
+                  <text class="m key" x="174" y="132" text-anchor="middle">CD_MCP_TOKEN</text>
+
+                  <rect class="vm solid" x="214" y="22" width="134" height="172" rx="18" />
+                  <g transform="translate(230 12)">
+                    <rect width="62" height="20" rx="10" fill="#22d3ee" />
+                    <text class="tab" x="31" y="14" text-anchor="middle">microVM</text>
+                  </g>
+                  {['exec', 'guest_git_*', 'guest_fs_*'].map((t, i) => (
+                    <g>
+                      <rect class="chip-t" x="228" y={62 + i * 38} width="106" height="28" rx="8" />
+                      <rect class="call" style={`--i:${i}`} x="228" y={62 + i * 38} width="106" height="28" rx="8" />
+                      <text class="m t" x="241" y={80 + i * 38}>{t}</text>
+                    </g>
+                  ))}
+                  <text class="m" x="281" y="184" text-anchor="middle">persistent</text>
+                </svg>
+              )}
+            </div>
+
+            <p>{m.text}</p>
+            <ul class="facts">
+              {m.facts.map((f) => <li>{f}</li>)}
+            </ul>
+            <div class="cmd mono">
+              {m.cmd[0] && <b>{m.cmd[0]}</b>}
+              <span>{m.cmd[1]}</span>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="show" data-scrub data-play>
+      <div class="show-win">
+        <Window image={agentsShot} alt="The Sandbox agents page of Container Desktop, showing the three modes: Agent inside, Disposable jobs and Tools inside." sizes="(min-width: 1240px) 1180px, 92vw">
+          <div slot="overlay" class="rings" aria-hidden="true">
+            {
+              rings.map((r) => (
+                <span class="ring" style={`left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%;--tone:${r.tone};--i:${r.n - 1}`}>
+                  <i>{r.n}</i>
+                </span>
+              ))
+            }
+          </div>
+        </Window>
+      </div>
+
+      <figure class="prof">
+        <figcaption>
+          <span>Profiles tell you which modes fit</span>
+          <span class="wf" aria-hidden="true"><i>1</i><i class="ok">2</i><i class="ok">3</i></span>
+        </figcaption>
+        <div class="crop">
+          <Image src={profilesShot} alt="The Sandbox profiles table. Each profile shows which of the three modes it supports." widths={[720, 1200, 1800, 2400]} sizes="(min-width: 1240px) 1040px, 130vw" format="webp" quality={80} loading="lazy" decoding="async" style={cropStyle} />
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sbx {
+    isolation: isolate;
+  }
+  .sbx::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(40% 34% at 18% 22%, rgba(244, 114, 182, 0.13), transparent 70%),
+      radial-gradient(40% 34% at 50% 18%, rgba(52, 211, 153, 0.1), transparent 70%),
+      radial-gradient(40% 34% at 82% 24%, rgba(139, 108, 255, 0.16), transparent 70%);
+    mask: linear-gradient(transparent, #000 14%, #000 80%, transparent);
+    -webkit-mask: linear-gradient(transparent, #000 14%, #000 80%, transparent);
+  }
+
+  /* ------------------------------------------------------------- head */
+  .head {
+    --e: 1;
+    display: grid;
+    gap: 22px;
+    max-width: 880px;
+    margin-bottom: clamp(44px, 5.5vw, 76px);
+    opacity: clamp(0, calc(var(--e) * 1.8), 1);
+    transform: translateY(calc((1 - var(--e)) * 40px));
+    filter: blur(calc((1 - var(--e)) * 6px));
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .head h2 {
+    font-size: clamp(42px, 6.8vw, 92px);
+  }
+  .ln {
+    display: block;
+  }
+  /* Pink and green are almost opposite hues, so blending them straight passes through gray. Walking round the
+     colour wheel (pink, violet, cyan, green) keeps every step saturated, and the stops share a similar lightness so
+     no stretch sinks into the dark background (contrast stays above 6:1 everywhere, 8:1 from the lilac on). */
+  .head h2 {
+    position: relative;
+  }
+  /* A faint pink bloom under the first letters. */
+  .head h2::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -3%;
+    bottom: -0.05em;
+    width: 34%;
+    height: 1em;
+    background: radial-gradient(closest-side, rgba(255, 64, 170, 0.17), rgba(255, 64, 170, 0.05) 62%, transparent);
+    filter: blur(18px);
+    pointer-events: none;
+  }
+  .tri {
+    width: fit-content;
+    background: linear-gradient(100deg, #ff4fb3 0%, #ff66c3 10%, #de86ff 28%, #a99cff 48%, #5fd2ff 72%, #4aeeb2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.18em;
+    margin-bottom: -0.18em;
+  }
+  .head p {
+    max-width: 560px;
+    font-size: clamp(18px, 1.6vw, 22px);
+    color: var(--text-2);
+    line-height: 1.45;
+  }
+
+  /* ------------------------------------------------------------ cards */
+  .modes {
+    --e: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 1.6vw, 24px);
+    perspective: 1500px;
+  }
+  .mode {
+    --k: clamp(0, calc(var(--e) * 1.7 - var(--i) * 0.22), 1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 20px 22px;
+    border-radius: 28px;
+    border: 1px solid var(--border-strong);
+    background:
+      radial-gradient(120% 60% at 50% 0%, rgba(var(--tone), 0.12), transparent 62%),
+      linear-gradient(180deg, var(--panel-2), var(--panel));
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.8);
+    opacity: var(--k);
+    transform: translateY(calc((1 - var(--k)) * 72px)) rotateX(calc((1 - var(--k)) * 12deg)) scale(calc(0.94 + 0.06 * var(--k)));
+    transform-origin: 50% 100%;
+    transition: border-color 0.4s, box-shadow 0.5s;
+  }
+  .mode::before {
+    content: "";
+    position: absolute;
+    inset: 0 28px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(var(--tone), 0.95), transparent);
+  }
+  .mode:hover {
+    border-color: rgba(var(--tone), 0.55);
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.8), 0 0 70px -20px rgba(var(--tone), 0.5);
+  }
+  .mode header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 2px;
+  }
+  .num {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 11px;
+    border: 1px solid rgba(var(--tone), 0.55);
+    background: rgba(var(--tone), 0.14);
+    color: rgb(var(--tone));
+    font-weight: 800;
+    font-size: 17px;
+    filter: brightness(1.25);
+  }
+  .mode h3 {
+    flex: 1;
+    font-size: clamp(22px, 2vw, 27px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .ico {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    color: rgb(var(--tone));
+    filter: brightness(1.25);
+  }
+
+  .dia-wrap {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    padding: 10px 10px 6px;
+    background:
+      radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1.3px) 0 0 / 14px 14px,
+      rgba(6, 9, 15, 0.7);
+  }
+  .dia {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .mode > p {
+    padding-inline: 2px;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--text-2);
+    text-wrap: balance;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0 2px;
+    list-style: none;
+  }
+  .facts li {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--tone), 0.32);
+    background: rgba(var(--tone), 0.08);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: auto;
+    padding: 10px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.38);
+    font-size: 12.5px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmd b {
+    color: rgb(var(--tone));
+    filter: brightness(1.3);
+    font-weight: 700;
+  }
+
+  /* ------------------------------------------------------ svg diagrams */
+  .vm {
+    fill: rgba(34, 211, 238, 0.05);
+    stroke: rgba(34, 211, 238, 0.75);
+    stroke-width: 1.5;
+  }
+  .vm.sm {
+    fill: rgba(34, 211, 238, 0.07);
+    stroke-width: 1.3;
+  }
+  .vm.solid {
+    fill: rgba(34, 211, 238, 0.06);
+    stroke-width: 1.8;
+  }
+  .tab {
+    font: 700 10.5px var(--font);
+    fill: #04222a;
+    letter-spacing: 0.02em;
+  }
+  .term-bg {
+    fill: #070b12;
+    stroke: rgba(148, 163, 184, 0.22);
+  }
+  .m {
+    font: 500 10.5px var(--mono);
+    fill: #98a4ba;
+  }
+  .m.b {
+    font-weight: 700;
+    fill: #cbd5e1;
+  }
+  .m.t {
+    fill: #dbe4f3;
+  }
+  .m.key {
+    font-size: 9.5px;
+    fill: #fbbf24;
+  }
+  .ty {
+    font: 500 10.5px var(--mono);
+    fill: #cbd5e1;
+  }
+  .ty .g {
+    fill: #34d399;
+  }
+  .ty .p {
+    fill: #a78bfa;
+  }
+  .chip-t {
+    fill: rgba(148, 163, 184, 0.09);
+    stroke: rgba(148, 163, 184, 0.3);
+  }
+  .lbl {
+    font: 700 13px var(--font);
+    fill: #fff;
+    text-anchor: middle;
+  }
+  .lbl.dim {
+    fill: #dbe4f3;
+  }
+  .jobs {
+    font: 650 12px var(--font);
+    fill: #cbd5e1;
+    text-decoration: underline dashed rgba(203, 213, 225, 0.55);
+    text-underline-offset: 4px;
+  }
+  .wire {
+    fill: none;
+    stroke: rgba(148, 163, 184, 0.35);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 5;
+  }
+  .comet {
+    fill: none;
+    stroke: var(--c, #22d3ee);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 9 91;
+    opacity: 0;
+  }
+  .glow {
+    opacity: 0.28;
+    filter: blur(9px);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .launch rect {
+    fill: rgba(34, 211, 238, 0.14);
+    stroke: rgba(34, 211, 238, 0.7);
+  }
+  .launch rect.under {
+    fill: #0b1019;
+    stroke: none;
+  }
+  .launch text {
+    font: 650 11px var(--font);
+    fill: #67e8f9;
+  }
+  .keybg {
+    fill: #0b1019;
+    stroke: rgba(251, 191, 36, 0.65);
+    stroke-width: 1.4;
+  }
+  .call {
+    fill: #22d3ee;
+    opacity: 0;
+  }
+  .track {
+    fill: rgba(148, 163, 184, 0.2);
+  }
+  .bar {
+    fill: #34d399;
+    transform-box: fill-box;
+    transform-origin: left center;
+    transform: scaleX(0.62);
+  }
+  .dot {
+    fill: #34d399;
+  }
+  .st {
+    font: 600 10px var(--mono);
+    fill: #86efac;
+    opacity: 0;
+  }
+  .st-exec {
+    opacity: 1;
+  }
+  .job {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .cur {
+    opacity: 1;
+  }
+
+  /* Animations run only while the card is on screen (.on, set by the script below) and never with reduced motion:
+     without it, every diagram rests in a good-looking still state. */
+  .on .ty {
+    animation: type 8s linear infinite backwards;
+    animation-delay: calc(var(--i) * 1.5s);
+  }
+  .on .cur {
+    animation: blink 1s steps(1) infinite;
+  }
+  .on .blink {
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  .on .glow {
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  .on .comet {
+    opacity: 1;
+    animation: comet 2.2s linear infinite;
+    animation-delay: var(--cd, 0s);
+  }
+  .on .launch {
+    animation: press 8s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .on .vm.solid {
+    animation: vmglow 3.6s ease-in-out infinite;
+  }
+  .on .call {
+    animation: call 6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 2s);
+  }
+  .on .job {
+    animation: life 6s ease-in-out infinite;
+    animation-delay: var(--d);
+  }
+  .on .st-create {
+    animation: st-create 6s linear infinite;
+    animation-delay: var(--d);
+  }
+  .on .st-exec {
+    animation: st-exec 6s linear infinite;
+    animation-delay: var(--d);
+  }
+  .on .st-destroy {
+    animation: st-destroy 6s linear infinite;
+    animation-delay: var(--d);
+  }
+  .on .bar {
+    animation: bar 6s linear infinite;
+    animation-delay: var(--d);
+  }
+  .on .ring {
+    animation: ring 9s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 3s);
+  }
+
+  @keyframes type {
+    0% {
+      clip-path: inset(0 100% 0 0);
+      opacity: 1;
+    }
+    9% {
+      clip-path: inset(0 0 0 0);
+    }
+    86% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(0 0 0 0);
+      opacity: 0;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.62;
+      transform: scale(1.1);
+    }
+  }
+  @keyframes comet {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+  @keyframes press {
+    0%,
+    88%,
+    100% {
+      transform: scale(1);
+      filter: none;
+    }
+    92% {
+      transform: scale(0.94);
+      filter: brightness(1.5);
+    }
+    96% {
+      transform: scale(1.04);
+    }
+  }
+  @keyframes vmglow {
+    50% {
+      stroke: rgba(34, 211, 238, 1);
+      fill: rgba(34, 211, 238, 0.1);
+    }
+  }
+  @keyframes call {
+    0% {
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.34;
+    }
+    24%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes life {
+    0% {
+      opacity: 0;
+      transform: scale(0.82);
+      filter: blur(3px);
+    }
+    9% {
+      opacity: 1;
+      transform: scale(1);
+      filter: none;
+    }
+    80% {
+      opacity: 1;
+      transform: scale(1);
+      filter: none;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      transform: scale(0.9);
+      filter: blur(4px);
+    }
+  }
+  @keyframes st-create {
+    0%,
+    10% {
+      opacity: 1;
+    }
+    12%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes st-exec {
+    0%,
+    11% {
+      opacity: 0;
+    }
+    13%,
+    62% {
+      opacity: 1;
+    }
+    64%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes st-destroy {
+    0%,
+    63% {
+      opacity: 0;
+    }
+    66%,
+    90% {
+      opacity: 1;
+    }
+    93%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes bar {
+    0%,
+    12% {
+      transform: scaleX(0);
+    }
+    60%,
+    100% {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes ring {
+    0% {
+      opacity: 0;
+    }
+    7%,
+    30% {
+      opacity: 1;
+    }
+    37%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* --------------------------------------------------------- showcase */
+  .show {
+    --e: 1;
+    --p: 0.5;
+    --a: clamp(0, calc((var(--p) - 0.3) / 0.25), 1);
+    --ae: calc(1 - (1 - var(--a)) * (1 - var(--a)) * (1 - var(--a)));
+    position: relative;
+    margin-top: clamp(48px, 6vw, 96px);
+    padding-bottom: clamp(0px, 8vw, 130px);
+  }
+  .show-win {
+    transform: perspective(1800px) rotateX(calc((1 - var(--e)) * 14deg)) scale(calc(0.92 + 0.08 * var(--e)));
+    transform-origin: 50% 0;
+    opacity: clamp(0, calc(var(--e) * 2), 1);
+  }
+  .rings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ring {
+    position: absolute;
+    border-radius: 3.1% / 5.3%;
+    border: 2px solid rgb(var(--tone));
+    box-shadow: 0 0 0 1px rgba(var(--tone), 0.25), 0 0 36px rgba(var(--tone), 0.55), inset 0 0 40px rgba(var(--tone), 0.18);
+    opacity: 0;
+  }
+  .ring i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    transform: translate(-42%, -42%);
+    border-radius: 50%;
+    background: rgb(var(--tone));
+    color: #061018;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  }
+  .prof {
+    position: absolute;
+    right: -1.5%;
+    bottom: 0;
+    width: min(66%, 780px);
+    margin: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-2);
+    box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.85), 0 30px 70px -30px rgba(52, 211, 153, 0.35);
+    transform: translate3d(0, calc((1 - var(--ae)) * 140px), 0) rotate(calc((1 - var(--ae)) * 2.5deg));
+    opacity: var(--ae);
+  }
+  .prof figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.1), transparent);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .wf {
+    display: inline-flex;
+    gap: 5px;
+  }
+  .wf i {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border: 1px dashed var(--border-strong);
+    color: var(--text-3);
+    font-style: normal;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .wf i.ok {
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+  }
+  .crop {
+    position: relative;
+    aspect-ratio: 1940 / 660;
+    overflow: hidden;
+  }
+  .crop :global(img) {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+
+  @media (max-width: 1099px) {
+    .modes {
+      grid-template-columns: 1fr;
+      max-width: 620px;
+      margin-inline: auto;
+    }
+  }
+  @media (max-width: 899px) {
+    .show {
+      padding-bottom: 0;
+    }
+    .prof {
+      position: relative;
+      right: auto;
+      width: 100%;
+      margin-top: 18px;
+      transform: none;
+      opacity: 1;
+    }
+    .ring i {
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+    }
+  }
+</style>
+
+<script>
+  // Diagrams animate only while they are on screen, and not at all when the page runs in reduced-motion mode.
+  if (!document.documentElement.classList.contains('rm')) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.target.classList.toggle('on', e.isIntersecting);
+      },
+      { threshold: 0.2 },
+    );
+    document.querySelectorAll('.sbx [data-play]').forEach((el) => io.observe(el));
+  }
+</script>

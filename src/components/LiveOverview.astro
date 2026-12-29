@@ -1,0 +1,104 @@
+---
+// The live layer on top of the Overview "shell" picture (scripts/shots.mjs shell): the picture has everything that moves
+// cut out, src/data/overview-live.json says where each piece sat and how it was typeset, and src/scripts/metrics.ts
+// draws the numbers, bars and charts into those places. Without JavaScript the full still picture is shown instead.
+import { Image } from 'astro:assets';
+import data from '../data/overview-live.json';
+import full from '../assets/shots/overview.webp';
+
+const W = data.w;
+const H = data.h;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const box = (r: { x: number; y: number; w: number; h: number }) => `left:${pct(r.x, W)};top:${pct(r.y, H)};width:${pct(r.w, W)};height:${pct(r.h, H)}`;
+const num = (s: string) => (s.endsWith('px') ? parseFloat(s) : 0);
+---
+
+<div class="live" data-live aria-hidden="true">
+  <div class="plane">
+    {data.plots.map((p) => <canvas data-lp={p.id} data-kind={p.kind} data-color={p.color} style={box(p)} />)}
+    {
+      data.bars.map((b) => (
+        <span class="bar" data-lb={b.id} style={box(b)}>
+          <i />
+        </span>
+      ))
+    }
+    {
+      data.texts.map((t) => (
+        <span
+          class:list={['t', t.kind]}
+          data-lt={t.id}
+          data-sw={t.sw}
+          style={`${box(t)};--fs:${t.fs};--fw:${t.fw};--ls:${num(t.ls)};--h:${t.h};color:${t.color};text-align:${t.ta === 'right' ? 'right' : 'left'}`}
+        >
+          {t.kind === 'kpi' ? (<><span class="n">{t.num}</span><small>{t.unit}</small></>) : t.t}
+        </span>
+      ))
+    }
+  </div>
+</div>
+<noscript>
+  <Image class="still" src={full} alt="" widths={[1200, 1800]} sizes="1180px" format="webp" quality={82} />
+</noscript>
+
+<style>
+  .live {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    pointer-events: none;
+    --text-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Inter, sans-serif;
+    --display-font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Inter, sans-serif;
+  }
+  .plane {
+    position: absolute;
+    inset: 0;
+    --u: calc(100cqw / 1440);
+  }
+  canvas,
+  .bar,
+  .t {
+    position: absolute;
+  }
+  canvas {
+    display: block;
+  }
+  .t {
+    display: block;
+    white-space: nowrap;
+    font-family: var(--text-font);
+    font-size: calc(var(--fs) * var(--u));
+    font-weight: var(--fw);
+    letter-spacing: calc(var(--ls) * var(--u));
+    line-height: calc(var(--h) * var(--u));
+    font-variant-numeric: tabular-nums;
+  }
+  .t.kpi {
+    font-family: var(--display-font);
+  }
+  .t.kpi small {
+    margin-left: 0.1333em;
+    font-size: 0.4667em;
+    font-weight: 550;
+    letter-spacing: 0;
+    color: #98a4ba;
+  }
+  .bar {
+    display: block;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 4%;
+    border-radius: inherit;
+    background: var(--grad);
+  }
+  .still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+</style>

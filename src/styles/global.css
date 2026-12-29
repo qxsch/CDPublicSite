@@ -1,0 +1,330 @@
+/* Design tokens come straight from the app (ui/style/base.css), dark theme only. */
+:root {
+  --font: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono Variable", "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  --radius: 16px;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --radius-xs: 6px;
+
+  --accent: #22d3ee;
+  --accent-2: #7c5cff;
+  --accent-rgb: 34, 211, 238;
+  --accent-2-rgb: 124, 92, 255;
+  --pink: #f472b6;
+  --orange: #fb923c;
+  --amber: #fbbf24;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --info: #60a5fa;
+
+  --bg: #080c13;
+  --bg-2: #0b1019;
+  --panel: #0f1623;
+  --panel-2: #131c2c;
+  --panel-3: #19243a;
+  --hover: rgba(148, 163, 184, 0.07);
+  --border: rgba(148, 163, 184, 0.11);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --text: #e8edf6;
+  --text-2: #98a4ba;
+  --text-3: #66738c;
+  --glass: rgba(12, 18, 29, 0.72);
+  --grid: rgba(148, 163, 184, 0.1);
+
+  --grad: linear-gradient(135deg, #22d3ee 0%, #7c5cff 100%);
+  --grad-warm: linear-gradient(135deg, #f472b6 0%, #fb923c 100%);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --max: 1240px;
+  --nav-h: 64px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 12px);
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+::selection {
+  background: rgba(var(--accent-2-rgb), 0.55);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #0b1020;
+  font-weight: 600;
+  transition: top 0.2s var(--ease);
+}
+.skip:focus {
+  top: 12px;
+}
+
+.container {
+  width: min(100% - 48px, var(--max));
+  margin-inline: auto;
+}
+
+/* ---------- type ---------- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad);
+}
+
+.display {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* Gradient text is clipped to its box, which is only as tall as the tight line-height: give descenders (g, y, p) room
+   to paint, and take the same room back so the layout does not move. */
+.grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+.grad-warm {
+  background: var(--grad-warm);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+/* ---------- buttons & chips (shapes follow the app) ---------- */
+.btn {
+  --tone: var(--accent-rgb);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  backdrop-filter: blur(14px) saturate(1.4);
+  transition: transform 0.35s var(--ease), background 0.3s, border-color 0.3s, box-shadow 0.4s;
+}
+.btn:hover {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.4);
+  transform: translateY(-2px);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.btn-primary {
+  border-color: transparent;
+  color: #061018;
+  background: var(--grad);
+  box-shadow: 0 10px 40px -8px rgba(var(--accent-rgb), 0.55), 0 2px 0 rgba(255, 255, 255, 0.35) inset;
+}
+.btn-primary:hover {
+  background: var(--grad);
+  filter: brightness(1.08) saturate(1.1);
+  box-shadow: 0 16px 56px -8px rgba(var(--accent-2-rgb), 0.65), 0 2px 0 rgba(255, 255, 255, 0.4) inset;
+}
+.btn-sm {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14.5px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.badge.warn {
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--warn);
+}
+.badge.ok {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ok);
+}
+.badge.accent {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent);
+}
+
+/* ---------- reveal on scroll (only when JS runs) ---------- */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+  transition-delay: calc(var(--d, 0) * 90ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+/* The `rm` class on <html> is set before first paint (layouts/Base.astro): the system asks for reduced motion
+   and the visitor has not switched animations on, or the visitor switched them off. */
+html.rm {
+  scroll-behavior: auto;
+}
+.js.rm [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* ---------- section rhythm ---------- */
+.section {
+  position: relative;
+  padding-block: clamp(96px, 14vw, 190px);
+}
+.section-head {
+  display: grid;
+  gap: 22px;
+  max-width: 880px;
+  margin-bottom: clamp(48px, 6vw, 88px);
+}
+.section-head h2 {
+  font-size: clamp(40px, 6.4vw, 84px);
+}
+.section-head p {
+  max-width: 620px;
+  font-size: clamp(18px, 1.6vw, 22px);
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+/* The live demo needs a desktop-sized window, so it is never offered below this width. */
+@media (max-width: 1023px) {
+  .desktop-only {
+    display: none !important;
+  }
+}

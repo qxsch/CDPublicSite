@@ -1,0 +1,149 @@
+name: Deploy site
+
+# Builds the live demo from the Container Desktop sources first (the real UI, compiled to WebAssembly),
+# then builds the Astro site around it and publishes both to GitHub Pages.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      app_ref:
+        description: Container Desktop branch, tag or commit to build the demo from
+        default: main
+  # Pick up new commits and releases of the app without touching this repo.
+  schedule:
+    - cron: "17 4 * * *"
+  # Let qxsch/ContainerDesktop trigger a rebuild, for example after a release or a push to its main:
+  #   gh api repos/qxsch/CDPublicSite/dispatches -f event_type=app-updated -f 'client_payload[ref]=main'
+  repository_dispatch:
+    types: [app-updated]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  APP_REPO: qxsch/ContainerDesktop
+  APP_REF: ${{ inputs.app_ref || github.event.client_payload.ref || 'main' }}
+  TRUNK_VERSION: "0.22.2"
+  NODE_VERSION: "22"
+
+jobs:
+  demo:
+    name: Build the live demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - name: Check out Container Desktop (${{ env.APP_REF }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.APP_REPO }}
+          ref: ${{ env.APP_REF }}
+          path: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Rust with the WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo and build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          cache-on-failure: true
+
+      - name: Install trunk ${{ env.TRUNK_VERSION }}
+        run: |
+          curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin trunk
+          trunk --version
+
+      - name: Build the demo
+        env:
+          CD_SRC: ${{ github.workspace }}/app
+          CD_REF: ${{ env.APP_REF }}
+        run: node scripts/build-demo.mjs
+
+      - name: Summarize the demo build
+        run: |
+          {
+            echo "### Live demo"
+            echo
+            echo "Built from \`${APP_REPO}@${APP_REF}\`"
+            echo
+            echo '```json'
+            cat public/demo/build.json
+            echo '```'
+            echo
+            echo "Size: $(du -sh public/demo | cut -f1) ($(du -sh public/demo/*.wasm | cut -f1) of WebAssembly)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo
+          path: public/demo
+          if-no-files-found: error
+          retention-days: 3
+
+  site:
+    name: Build the site
+    needs: demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Download the demo
+        uses: actions/download-artifact@v4
+        with:
+          name: demo
+          path: public/demo
+
+      - run: npm ci
+
+      - name: Build the site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          SITE_BASE: ${{ steps.pages.outputs.base_path || '/' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run build
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: site
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

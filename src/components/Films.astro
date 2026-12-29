@@ -1,0 +1,233 @@
+---
+import { Image } from 'astro:assets';
+import { asset } from '../lib/url';
+import tourPoster from '../assets/films/tour.webp';
+import newPoster from '../assets/films/whats-new.webp';
+
+const films = [
+  {
+    id: 'tour',
+    kicker: 'The tour',
+    title: 'See the whole thing move.',
+    text: 'Overview to settings in under three minutes.',
+    time: '2:48',
+    poster: tourPoster,
+    src: asset('media/film-tour.mp4'),
+    tone: 'cyan',
+  },
+  {
+    id: 'whats-new',
+    kicker: "What's new",
+    title: 'Agents. Sandboxes. Security.',
+    text: 'Everything that landed since 0.10.',
+    time: '2:48',
+    poster: newPoster,
+    src: asset('media/film-whats-new.mp4'),
+    tone: 'violet',
+  },
+];
+---
+
+<section class="section films" id="films">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">Short films</span>
+      <h2 class="display">Press play.</h2>
+    </div>
+
+    <div class="grid">
+      {
+        films.map((f, i) => (
+          <button class={`film ${f.tone}`} type="button" data-film={f.id} data-src={f.src} data-title={f.kicker} data-reveal style={`--d:${i}`} aria-label={`Play film: ${f.kicker}, ${f.time}`}>
+            <Image src={f.poster} alt="" widths={[640, 1000, 1400]} sizes="(min-width: 1000px) 600px, 92vw" format="webp" quality={80} loading="lazy" />
+            <span class="shade"></span>
+            <span class="play" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z" /></svg>
+            </span>
+            <span class="copy">
+              <span class="eyebrow">{f.kicker}</span>
+              <span class="title">{f.title}</span>
+              <span class="sub">{f.text} <span class="time mono">{f.time}</span></span>
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <dialog class="film-dialog" id="film-dialog" aria-label="Film player">
+    <div class="film-box">
+      <button class="close" type="button" aria-label="Close film" data-film-close>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <video controls playsinline preload="none" data-film-video></video>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(16px, 2vw, 28px);
+  }
+  .film {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 28px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--panel);
+    text-align: left;
+    isolation: isolate;
+    transition: transform 0.7s var(--ease), box-shadow 0.7s var(--ease), border-color 0.4s;
+  }
+  .film :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.4s var(--ease);
+  }
+  .film:hover {
+    transform: translateY(-6px);
+    border-color: rgba(var(--accent-rgb), 0.45);
+    box-shadow: 0 50px 100px -30px rgba(var(--accent-rgb), 0.35);
+  }
+  .film.violet:hover {
+    border-color: rgba(var(--accent-2-rgb), 0.6);
+    box-shadow: 0 50px 100px -30px rgba(var(--accent-2-rgb), 0.5);
+  }
+  .film:hover :global(img) {
+    transform: scale(1.06);
+  }
+  .shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(180deg, rgba(8, 12, 19, 0.1) 25%, rgba(8, 12, 19, 0.9) 100%),
+      radial-gradient(80% 60% at 0% 100%, rgba(8, 12, 19, 0.7), transparent);
+  }
+  .play {
+    position: absolute;
+    z-index: 2;
+    top: clamp(18px, 2.2vw, 30px);
+    right: clamp(18px, 2.2vw, 30px);
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(18px) saturate(1.6);
+    transition: transform 0.5s var(--ease), background 0.4s;
+  }
+  .play svg {
+    width: 30px;
+    height: 30px;
+    margin-left: 4px;
+  }
+  .film:hover .play {
+    transform: scale(1.12);
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .copy {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 10px;
+    padding: clamp(22px, 3vw, 38px);
+  }
+  .title {
+    font-size: clamp(28px, 3.4vw, 46px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    color: #b4bfd2;
+    font-size: 16px;
+  }
+  .time {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    font-size: 12.5px;
+    color: var(--text);
+    background: rgba(8, 12, 19, 0.5);
+  }
+
+  /* ---- player ---- */
+  .film-dialog {
+    width: min(1200px, 94vw);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    overflow: visible;
+  }
+  .film-dialog::backdrop {
+    background: rgba(4, 7, 12, 0.88);
+    backdrop-filter: blur(18px);
+  }
+  .film-dialog[open] {
+    animation: pop 0.5s var(--ease);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.94) translateY(16px);
+    }
+  }
+  .film-box {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 60px 140px -20px rgba(var(--accent-2-rgb), 0.5);
+  }
+  .film-box video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+  .close {
+    position: absolute;
+    z-index: 3;
+    top: 14px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: rgba(8, 12, 19, 0.7);
+    backdrop-filter: blur(10px);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.25s;
+  }
+  .close:hover {
+    background: rgba(8, 12, 19, 0.95);
+  }
+
+  @media (max-width: 860px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

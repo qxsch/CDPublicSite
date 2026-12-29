@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+*.log
+
+# Built from the Container Desktop sources by `npm run demo` (and by the deploy workflow).
+public/demo/
+.demo-src/

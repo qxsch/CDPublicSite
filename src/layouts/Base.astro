@@ -1,0 +1,67 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import { asset } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(asset('og.png'), Astro.site);
+---
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#080c13" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={asset('logo.svg')} />
+    <link rel="apple-touch-icon" href={asset('logo.svg')} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Container Desktop" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline>
+      // Motion: follow the system setting, unless the visitor chose otherwise (footer switch, or ?motion=full / reduced / system).
+      (function () {
+        var d = document.documentElement;
+        d.classList.replace('no-js', 'js');
+        var pref = null;
+        try {
+          var q = new URLSearchParams(location.search).get('motion');
+          if (q === 'full' || q === 'reduced') localStorage.setItem('cd-motion', q);
+          else if (q === 'system') localStorage.removeItem('cd-motion');
+          pref = localStorage.getItem('cd-motion');
+        } catch (e) {}
+        var os = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var reduce = pref === 'reduced' || (pref !== 'full' && os);
+        d.classList.toggle('rm', reduce);
+        d.dataset.motionOs = os ? 'reduce' : 'full';
+        d.dataset.motionPref = pref || 'system';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+    <script>
+      import '../scripts/main';
+    </script>
+  </body>
+</html>

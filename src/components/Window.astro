@@ -1,0 +1,70 @@
+---
+import { Image } from 'astro:assets';
+
+interface Props {
+  image: ImageMetadata;
+  alt: string;
+  class?: string;
+  sizes?: string;
+  loading?: 'eager' | 'lazy';
+  widths?: number[];
+}
+const {
+  image,
+  alt,
+  class: className = '',
+  sizes = '(min-width: 1240px) 1180px, 92vw',
+  loading = 'lazy',
+  widths = [720, 1200, 1800, 2400],
+} = Astro.props;
+---
+
+<figure class:list={['win', className]}>
+  <div class="win-frame">
+    <Image
+      src={image}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      loading={loading}
+      decoding="async"
+      format="webp"
+      quality={82}
+    />
+    <slot name="overlay" />
+  </div>
+  <slot />
+</figure>
+
+<style>
+  .win {
+    position: relative;
+    margin: 0;
+  }
+  .win-frame {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--bg-2);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+      0 60px 120px -30px rgba(0, 0, 0, 0.75),
+      0 30px 60px -20px rgba(var(--accent-2-rgb), 0.28);
+  }
+  /* soft top-edge light, like glass catching a lamp */
+  .win-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 14%);
+    mask: linear-gradient(#000, transparent 30%);
+    -webkit-mask: linear-gradient(#000, transparent 30%);
+  }
+  .win-frame :global(img) {
+    width: 100%;
+    height: auto;
+  }
+</style>

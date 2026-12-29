@@ -1,0 +1,747 @@
+---
+const tiles = [
+  { id: 'builds', cls: 'wide', kicker: 'Builds & cache', title: 'Every builder. Every platform.', text: 'Live steps, cache hits and multi-platform builds.' },
+  { id: 'gpu', cls: '', kicker: 'GPU', title: 'GPU, accounted for.', text: 'NVIDIA utilization and memory, per container.' },
+  { id: 'volumes', cls: '', kicker: 'Volumes', title: 'Back up. Restore. Clone.', text: 'Save points and scheduled, encrypted backups.' },
+  { id: 'k8s', cls: '', kicker: 'Kubernetes', title: 'One switch.', text: 'An opt-in k3s cluster, Helm included.' },
+  { id: 'registries', cls: 'wide', kicker: 'Registries', title: 'Browse before you pull.', text: 'Docker Hub, GHCR, MAR, Quay and your own.' },
+  { id: 'conn', cls: '', kicker: 'Connections', title: 'Who talks to whom.', text: 'Live TCP connections for every container.' },
+  { id: 'debug', cls: 'wide', kicker: 'Debug shells', title: 'Even distroless.', text: 'A temporary shell next to any running Linux container.' },
+  { id: 'disk', cls: '', kicker: 'Data disk', title: 'Room to grow.', text: 'Enlarge it any time. It only uses what it stores.' },
+  { id: 'update', cls: '', kicker: 'Updates', title: 'Built in.', text: 'Release notes in the app, installers checked by SHA-256.' },
+];
+---
+
+<section class="section bento" id="more">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">And then some</span>
+      <h2 class="display">Small details.<br /><span class="grad-text">Big difference.</span></h2>
+    </div>
+
+    <div class="grid">
+      {
+        tiles.map((t, i) => (
+          <article class:list={['tile', t.cls]} data-tile={t.id} data-reveal style={`--d:${i % 3}`}>
+            <header>
+              <span class="eyebrow">{t.kicker}</span>
+              <h3>{t.title}</h3>
+              <p>{t.text}</p>
+            </header>
+
+            <div class="viz" aria-hidden="true">
+              {t.id === 'builds' && (
+                <div class="v-build">
+                  <div class="r" style="--i:0"><i></i><span>FROM docker.io/library/node:22-alpine</span><b>cached</b></div>
+                  <div class="r" style="--i:1"><i></i><span>WORKDIR /app</span><b>cached</b></div>
+                  <div class="r" style="--i:2"><i></i><span>COPY package.json package-lock.json ./</span><b>cached</b></div>
+                  <div class="r" style="--i:3"><i></i><span>RUN npm ci</span><b class="t">14.2s</b></div>
+                  <div class="r run" style="--i:4"><i></i><span>RUN npm run build</span><b class="bar"><u></u></b></div>
+                  <div class="plats"><span>linux/amd64</span><span>linux/arm64</span><span>linux/riscv64</span><span>linux/ppc64le</span></div>
+                </div>
+              )}
+
+              {t.id === 'gpu' && (
+                <div class="v-gpu">
+                  <div class="g"><label>GPU 0 · NVIDIA</label><div class="m"><u style="--w:72%;--w2:58%"></u></div><small>Utilization</small></div>
+                  <div class="g"><label>Memory</label><div class="m"><u style="--w:34%;--w2:41%" class="v"></u></div><small>8.1 / 24 GB</small></div>
+                  <div class="as"><span>api</span><span>embedder</span><span>whisper</span></div>
+                </div>
+              )}
+
+              {t.id === 'volumes' && (
+                <div class="v-vol">
+                  <div class="line"><i style="--x:8%"></i><i style="--x:34%"></i><i style="--x:61%"></i><i class="now" style="--x:90%"></i></div>
+                  <div class="lbls"><span>save point</span><span>nightly</span><span>encrypted</span><span>now</span></div>
+                  <div class="to"><span>local folder</span><span class="arrow">→</span><span>OCI registry</span></div>
+                </div>
+              )}
+
+              {t.id === 'k8s' && (
+                <div class="v-k8s">
+                  <svg viewBox="0 0 240 150" fill="none">
+                    <g class="ln" stroke="currentColor" stroke-width="1.4">
+                      <path d="M120 28 V58" /><path d="M120 58 H46 V96" /><path d="M120 58 V96" /><path d="M120 58 H194 V96" />
+                    </g>
+                    <rect x="82" y="8" width="76" height="22" rx="7" class="nd" /><text x="120" y="23" text-anchor="middle">Deployment</text>
+                    <rect x="14" y="96" width="64" height="24" rx="7" class="nd pod" style="--i:0" /><text x="46" y="112" text-anchor="middle">pod</text>
+                    <rect x="88" y="96" width="64" height="24" rx="7" class="nd pod" style="--i:1" /><text x="120" y="112" text-anchor="middle">pod</text>
+                    <rect x="162" y="96" width="64" height="24" rx="7" class="nd pod" style="--i:2" /><text x="194" y="112" text-anchor="middle">pod</text>
+                  </svg>
+                </div>
+              )}
+
+              {t.id === 'registries' && (
+                <div class="v-reg">
+                  <div class="rw"><b>docker.io</b><span>nginx</span><em>1.27</em><em>alpine</em><em>latest</em></div>
+                  <div class="rw"><b>ghcr.io</b><span>acme/shop-api</span><em>2.4.1</em><em>2.4.0</em></div>
+                  <div class="rw"><b>mcr.microsoft.com</b><span>dotnet/aspnet</span><em>9.0</em><em>8.0</em></div>
+                  <div class="rw"><b>quay.io</b><span>prometheus/prometheus</span><em>v3</em></div>
+                  <p class="cap">Tags, platforms and files, without pulling the image.</p>
+                </div>
+              )}
+
+              {t.id === 'conn' && (
+                <div class="v-conn">
+                  <svg viewBox="0 0 240 150" fill="none">
+                    <g stroke="currentColor" stroke-width="1.4" class="fl">
+                      <path d="M52 34 H100" /><path d="M52 76 H100" /><path d="M52 118 H100" />
+                      <path d="M140 54 H190" /><path d="M140 96 H190" />
+                    </g>
+                    <g class="nd">
+                      <rect x="8" y="22" width="48" height="24" rx="7" /><rect x="8" y="64" width="48" height="24" rx="7" /><rect x="8" y="106" width="48" height="24" rx="7" />
+                      <rect x="100" y="50" width="40" height="50" rx="9" class="core" />
+                      <rect x="184" y="42" width="48" height="24" rx="7" /><rect x="184" y="84" width="48" height="24" rx="7" />
+                    </g>
+                    <g class="tx"><text x="76" y="30">http</text><text x="76" y="72">https</text><text x="76" y="114">tcp</text><text x="162" y="50">5432</text><text x="162" y="92">6379</text></g>
+                  </svg>
+                </div>
+              )}
+
+              {t.id === 'debug' && (
+                <div class="v-term">
+                  <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><em>shop-api · distroless</em><button type="button" tabindex="-1">Debug</button></div>
+                  <pre><code><span class="l" style="--i:0">● no shell found in this image</span>
+<span class="l" style="--i:1" data-c="ok">✓ debug shell attached alongside, nothing changed in the image</span>
+<span class="l" style="--i:2"><s>debug</s> $ ps aux</span>
+<span class="l" style="--i:3"><s>debug</s> $ ls /proc/1/root<i class="caret"></i></span></code></pre>
+                </div>
+              )}
+
+              {t.id === 'disk' && (
+                <div class="v-disk">
+                  <div class="trk"><u></u><b></b></div>
+                  <div class="num"><strong>18</strong> GiB of <span class="lim"><span class="a">32</span><span class="b">64</span></span> GiB</div>
+                  <button type="button" tabindex="-1">Increase limit…</button>
+                </div>
+              )}
+
+              {t.id === 'update' && (
+                <div class="v-upd">
+                  <div class="top"><strong>Container Desktop update</strong><span class="badge ok">verified</span></div>
+                  <ul><li>Release notes in the app</li><li>SHA-256 checked</li><li>Installs and restarts</li></ul>
+                  <div class="pb"><u></u></div>
+                </div>
+              )}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(12px, 1.4vw, 20px);
+  }
+  .tile {
+    --mx: 50%;
+    --my: 0%;
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 22px;
+    min-height: 330px;
+    padding: 26px;
+    border-radius: 26px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(19, 28, 44, 0.7), rgba(11, 16, 25, 0.85));
+    overflow: hidden;
+    isolation: isolate;
+    transition: border-color 0.4s, transform 0.6s var(--ease), opacity 0.9s var(--ease);
+  }
+  .tile.wide {
+    grid-column: span 2;
+  }
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(var(--accent-rgb), 0.14), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .tile:hover {
+    border-color: var(--border-strong);
+  }
+  .tile:hover::before {
+    opacity: 1;
+  }
+  header {
+    display: grid;
+    gap: 8px;
+  }
+  h3 {
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  header p {
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.4;
+    max-width: 380px;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+  }
+  .viz {
+    align-self: end;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+
+  /* ---- builds ---- */
+  .v-build {
+    display: grid;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .r {
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: rgba(8, 12, 19, 0.6);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .r span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+  .r i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .r b {
+    font-weight: 600;
+    color: var(--ok);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.12);
+  }
+  .r b.t {
+    color: var(--text-2);
+    background: rgba(148, 163, 184, 0.12);
+  }
+  .r.run i {
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .r b.bar {
+    width: 84px;
+    height: 8px;
+    padding: 0;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+  }
+  .r b.bar u {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--grad);
+    border-radius: 999px;
+  }
+  .plats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .plats span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-2);
+    font-size: 11px;
+  }
+  :global(.js) .tile[data-reveal] .r {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  :global(.js) .tile[data-reveal].in .r {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.5s calc(0.2s + var(--i) * 0.18s), transform 0.5s calc(0.2s + var(--i) * 0.18s);
+  }
+  .tile.in .r b.bar u {
+    animation: fill 5s 1.2s var(--ease-io) infinite;
+  }
+  @keyframes fill {
+    0% {
+      width: 0;
+    }
+    80%,
+    100% {
+      width: 100%;
+    }
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  /* ---- gpu ---- */
+  .v-gpu {
+    display: grid;
+    gap: 14px;
+  }
+  .g {
+    display: grid;
+    gap: 6px;
+  }
+  .g label {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .m {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+  }
+  .m u {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: inherit;
+    background: linear-gradient(90deg, #34d399, #22d3ee);
+  }
+  .m u.v {
+    background: linear-gradient(90deg, #7c5cff, #f472b6);
+  }
+  .tile.in .m u {
+    animation: wob 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes wob {
+    to {
+      width: var(--w2);
+    }
+  }
+  .g small {
+    color: var(--text-3);
+  }
+  .as {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .as span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.12);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+
+  /* ---- volumes ---- */
+  .v-vol {
+    display: grid;
+    gap: 14px;
+  }
+  .line {
+    position: relative;
+    height: 2px;
+    margin: 10px 4px 0;
+    background: linear-gradient(90deg, var(--border-strong), var(--accent-2));
+    border-radius: 2px;
+  }
+  .line i {
+    position: absolute;
+    top: 50%;
+    left: var(--x);
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+  }
+  .line i.now {
+    background: var(--accent);
+    box-shadow: 0 0 0 5px rgba(var(--accent-rgb), 0.2);
+  }
+  .lbls {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-3);
+    font-size: 11.5px;
+  }
+  .to {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .to span:not(.arrow) {
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: rgba(8, 12, 19, 0.6);
+    font-size: 12px;
+  }
+  .arrow {
+    color: var(--accent);
+  }
+
+  /* ---- k8s + connections (svg) ---- */
+  .v-k8s svg,
+  .v-conn svg {
+    width: 100%;
+    height: auto;
+    max-height: 170px;
+    color: rgba(148, 163, 184, 0.5);
+  }
+  .nd {
+    fill: rgba(8, 12, 19, 0.75);
+    stroke: var(--border-strong);
+  }
+  .nd.pod {
+    stroke: rgba(52, 211, 153, 0.5);
+    animation: glow 2.4s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.5s);
+  }
+  @keyframes glow {
+    50% {
+      fill: rgba(52, 211, 153, 0.16);
+    }
+  }
+  .v-k8s text,
+  .v-conn text {
+    fill: var(--text-2);
+    font: 600 9px var(--font);
+  }
+  .v-conn .tx text {
+    fill: var(--text-3);
+    font-family: var(--mono);
+    font-size: 8px;
+  }
+  .v-conn .core {
+    fill: rgba(var(--accent-2-rgb), 0.22);
+    stroke: rgba(var(--accent-2-rgb), 0.7);
+  }
+  .fl path {
+    stroke: var(--accent);
+    stroke-dasharray: 3 5;
+    animation: dash 1.2s linear infinite;
+  }
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+
+  /* ---- registries ---- */
+  .v-reg {
+    display: grid;
+    gap: 6px;
+  }
+  .rw {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: rgba(8, 12, 19, 0.6);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .rw b {
+    min-width: 130px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .rw span {
+    flex: 1;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rw em {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.12);
+  }
+  .cap {
+    margin-top: 6px;
+    color: var(--text-3);
+    font-size: 12.5px;
+  }
+
+  /* ---- terminal ---- */
+  .v-term {
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: #0a0f19;
+    overflow: hidden;
+  }
+  .v-term .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(148, 163, 184, 0.05);
+  }
+  .v-term .d {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.3);
+  }
+  .v-term em {
+    margin-left: 8px;
+    font-style: normal;
+    color: var(--text-3);
+    font-size: 11.5px;
+    flex: 1;
+  }
+  .v-term button {
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(var(--accent-rgb), 0.5);
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .v-term pre {
+    margin: 0;
+    padding: 14px 16px 16px;
+    font: 12px/1.75 var(--mono);
+    color: var(--text-2);
+    white-space: pre-wrap;
+  }
+  .v-term .l {
+    display: block;
+  }
+  .v-term .l[data-c="ok"] {
+    color: var(--ok);
+  }
+  .v-term s {
+    text-decoration: none;
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+  .caret {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    margin-left: 3px;
+    vertical-align: -2px;
+    background: var(--accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  :global(.js) .tile[data-reveal] .v-term .l {
+    opacity: 0;
+  }
+  :global(.js) .tile[data-reveal].in .v-term .l {
+    opacity: 1;
+    transition: opacity 0.3s calc(0.4s + var(--i) * 0.7s);
+  }
+
+  /* ---- disk ---- */
+  .v-disk {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+  .trk {
+    position: relative;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+  }
+  .trk u,
+  .trk b {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+  }
+  .trk u {
+    width: 56%;
+    background: var(--grad);
+    z-index: 1;
+  }
+  .trk b {
+    width: 100%;
+    background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(148, 163, 184, 0.08) 6px 12px);
+  }
+  .tile.in .trk u {
+    animation: shrink 5s var(--ease-io) infinite;
+  }
+  @keyframes shrink {
+    0%,
+    35% {
+      width: 56%;
+    }
+    55%,
+    90% {
+      width: 28%;
+    }
+    100% {
+      width: 56%;
+    }
+  }
+  .num {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .num strong {
+    font-size: 30px;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-right: 4px;
+  }
+  .lim {
+    display: inline-grid;
+    height: 1.2em;
+    overflow: hidden;
+    vertical-align: bottom;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .lim span {
+    grid-area: 1 / 1;
+  }
+  .tile.in .lim .a {
+    animation: swapA 5s infinite;
+  }
+  .tile.in .lim .b {
+    animation: swapB 5s infinite;
+  }
+  .lim .b {
+    opacity: 0;
+  }
+  @keyframes swapA {
+    0%,
+    40% {
+      opacity: 1;
+    }
+    45%,
+    95% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes swapB {
+    0%,
+    40% {
+      opacity: 0;
+    }
+    45%,
+    95% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .v-disk button {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: rgba(148, 163, 184, 0.08);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* ---- update ---- */
+  .v-upd {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: rgba(8, 12, 19, 0.6);
+  }
+  .v-upd .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text);
+  }
+  .v-upd ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 4px;
+    color: var(--text-2);
+  }
+  .v-upd li::before {
+    content: "✓ ";
+    color: var(--ok);
+  }
+  .pb {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+  }
+  .pb u {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: var(--grad);
+  }
+  .tile.in .pb u {
+    animation: fill 4s 0.6s var(--ease-io) infinite;
+  }
+
+  @media (max-width: 1100px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+    .tile.wide {
+      grid-column: auto;
+    }
+  }
+  :global(html.rm) .tile *,
+  :global(html.rm) .tile *::before {
+    animation: none !important;
+  }
+</style>
