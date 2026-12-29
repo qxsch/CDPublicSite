@@ -52,6 +52,10 @@ const ogImage = new URL(asset('og.png'), Astro.site);
         var os = matchMedia('(prefers-reduced-motion: reduce)').matches;
         var reduce = pref === 'reduced' || (pref !== 'full' && os);
         d.classList.toggle('rm', reduce);
+        // The 3D film needs WebGL 2 and room to breathe; everyone else gets the still version of the section.
+        var gl = null;
+        try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+        d.classList.toggle('no3d', !gl || innerWidth < 860);
         d.dataset.motionOs = os ? 'reduce' : 'full';
         d.dataset.motionPref = pref || 'system';
       })();

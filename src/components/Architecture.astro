@@ -1,0 +1,462 @@
+---
+import { Image } from 'astro:assets';
+import dieUrl from '../assets/arch/die.webp?url';
+import boardUrl from '../assets/arch/board.webp?url';
+import deckUrl from '../assets/arch/deck.webp?url';
+import agentUrl from '../assets/arch/icon-agent.webp?url';
+import jobsUrl from '../assets/arch/icon-jobs.webp?url';
+import toolsUrl from '../assets/arch/icon-tools.webp?url';
+import screenUrl from '../assets/shots/overview.webp?url';
+import { asset } from '../lib/url';
+import { captions, chapters, tags } from '../data/arch';
+
+// Two stills of the film, rendered from the scene itself (see README): the opening frame shows while the 3D loads, the engine frame is for everyone who gets no 3D.
+const posters = import.meta.glob<ImageMetadata>('../assets/arch/poster.webp', { eager: true, import: 'default' });
+const poster = Object.values(posters)[0];
+const stills = import.meta.glob<ImageMetadata>('../assets/arch/still.webp', { eager: true, import: 'default' });
+const still = Object.values(stills)[0] ?? poster;
+
+const urls = {
+  die: dieUrl,
+  board: boardUrl,
+  deck: deckUrl,
+  screen: screenUrl,
+  logo: asset('logo.svg'),
+  icons: { agent: agentUrl, jobs: jobsUrl, tools: toolsUrl },
+};
+
+const steps = captions.filter((c) => c.place !== 'center');
+const modes = tags.filter((t) => t.strong);
+---
+
+<section class="arch" id="architecture" data-arch data-scene aria-label="How Container Desktop is built">
+  <!-- The film: a pinned, scroll-driven 3D scene. -->
+  <div class="pin" data-stage>
+    {poster && <Image class="poster" src={poster} alt="" widths={[1280, 1920]} sizes="100vw" format="webp" quality={80} loading="lazy" decoding="async" aria-hidden="true" />}
+    <div class="host" data-host aria-hidden="true"></div>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="caps">
+      {
+        captions.map((c) => (
+          <div class={`cap ${c.place ?? 'left'}`} data-cap>
+            <span class="eyebrow">{c.eyebrow}</span>
+            <h2 class="display">{c.title}</h2>
+            {c.text && <p>{c.text}</p>}
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="tags" aria-hidden="true">
+      {
+        tags.map((t) => (
+          <div class={`tag ${t.side ?? 'r'}${t.strong ? ' strong' : ''}`} data-tag={t.id} style={`--tone:${t.tone}`}>
+            <i class="dot"></i>
+            <span class="pill">
+              {t.strong && <em>{t.id.replace('cell', '')}</em>}
+              <span class="txt">
+                <b>{t.label}</b>
+                {t.sub && <small>{t.sub}</small>}
+              </span>
+            </span>
+          </div>
+        ))
+      }
+    </div>
+
+    <ol class="rail" aria-hidden="true">
+      {chapters.map((c) => <li data-chap data-at={c.at}>{c.label}</li>)}
+    </ol>
+    <div class="bar" aria-hidden="true"><i></i></div>
+  </div>
+
+  <!-- The still version: reduced motion, small screens, no WebGL. -->
+  <div class="still container">
+    <div class="still-head">
+      <span class="eyebrow">Under the hood</span>
+      <h2 class="display">Two parts. <span class="grad-text">One install.</span></h2>
+    </div>
+    {still && <Image class="still-img" src={still} alt="Container Desktop's parts laid out like a chip: the app, the Linux engine with its two disks, and the sandboxes behind a network filter." widths={[900, 1400, 1920]} sizes="(min-width: 1240px) 1160px, 92vw" format="webp" quality={82} loading="lazy" decoding="async" />}
+    <ul class="still-grid">
+      {
+        steps.map((c) => (
+          <li>
+            <span class="eyebrow">{c.eyebrow}</span>
+            <h3>{c.title}</h3>
+            {c.text && <p>{c.text}</p>}
+          </li>
+        ))
+      }
+    </ul>
+    <ul class="still-modes">
+      {
+        modes.map((m) => (
+          <li style={`--tone:${m.tone}`}>
+            <em>{m.id.replace('cell', '')}</em>
+            <span>
+              <b>{m.label}</b>
+              <small>{m.sub}</small>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <script type="application/json" id="arch-assets" set:html={JSON.stringify(urls)} />
+</section>
+
+<style>
+  .arch {
+    position: relative;
+    background: var(--bg);
+    --edge: 6vw;
+  }
+  /* The film is pinned for a long, unhurried scroll. Everything else is the still version. */
+  :global(html.js:not(.rm):not(.no3d)) .arch {
+    height: 880svh;
+  }
+  .pin {
+    display: none;
+  }
+  :global(html.js:not(.rm):not(.no3d)) .pin {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: #05070c;
+  }
+  :global(html.js:not(.rm):not(.no3d)) .still {
+    display: none;
+  }
+
+  .poster,
+  .host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .poster {
+    object-fit: cover;
+    transition: opacity 0.8s var(--ease);
+  }
+  .arch.ready .poster {
+    opacity: 0;
+  }
+  .host {
+    opacity: 0;
+    transition: opacity 0.9s var(--ease);
+  }
+  .arch.ready .host {
+    opacity: 1;
+  }
+  .host :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Melts the film into the page above and below, and keeps the corners dark like a lens vignette. */
+  .veil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--bg), transparent 9%, transparent 91%, var(--bg)),
+      radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(3, 5, 9, 0.55) 100%);
+  }
+
+  /* Keeps the words readable over the picture: a dark wash on the left, only while a caption is showing. */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--capk, 0);
+    background: linear-gradient(90deg, rgba(4, 6, 10, 0.86) 0%, rgba(4, 6, 10, 0.6) 22%, rgba(4, 6, 10, 0.18) 44%, transparent 60%);
+  }
+
+  /* ------------------------------------------------------------ words */
+  .cap {
+    --k: 0;
+    position: absolute;
+    visibility: hidden;
+    opacity: var(--k);
+    transform: translateY(calc((1 - var(--k)) * 26px));
+    filter: blur(calc((1 - var(--k)) * 9px));
+    text-shadow: 0 2px 36px rgba(3, 5, 9, 0.95);
+    pointer-events: none;
+  }
+  .cap.left {
+    left: var(--edge);
+    bottom: 11svh;
+    max-width: min(30rem, 40vw);
+  }
+  .cap.top {
+    left: var(--edge);
+    top: 17svh;
+    max-width: min(30rem, 40vw);
+  }
+  .cap.center {
+    left: 0;
+    right: 0;
+    top: 13svh;
+    text-align: center;
+  }
+  .cap h2 {
+    margin: 10px 0 0;
+    font-size: clamp(30px, 3.9vw, 62px);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+  }
+  .cap.center h2 {
+    font-size: clamp(44px, 7vw, 112px);
+    letter-spacing: -0.045em;
+  }
+  .cap p {
+    margin: 16px 0 0;
+    color: var(--text-2);
+    font-size: clamp(15px, 1.15vw, 18px);
+    line-height: 1.5;
+  }
+
+  /* ------------------------------------------------------------ tags */
+  .tags {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .dot {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tone);
+    box-shadow:
+      0 0 0 3px rgba(5, 7, 12, 0.6),
+      0 0 14px 2px var(--tone);
+  }
+  .pill {
+    position: absolute;
+    top: -18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+    background: rgba(8, 12, 19, 0.74);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  }
+  .tag.r .pill {
+    left: 26px;
+  }
+  .tag.l .pill {
+    right: 26px;
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+  /* The leader line from the dot to the label. */
+  .pill::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 20px;
+    height: 1px;
+    background: color-mix(in srgb, var(--tone) 80%, transparent);
+  }
+  .tag.r .pill::before {
+    right: 100%;
+  }
+  .tag.l .pill::before {
+    left: 100%;
+  }
+  .txt {
+    display: grid;
+    gap: 1px;
+  }
+  .txt b {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--text);
+    letter-spacing: -0.005em;
+  }
+  .txt small {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .pill em {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--tone);
+    color: #07090f;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .tag.strong .pill {
+    padding: 10px 16px 10px 12px;
+    border-radius: 16px;
+    border-color: color-mix(in srgb, var(--tone) 75%, transparent);
+    box-shadow:
+      0 0 40px -6px color-mix(in srgb, var(--tone) 55%, transparent),
+      0 12px 34px -10px rgba(0, 0, 0, 0.8);
+  }
+  .tag.strong .txt b {
+    font-size: 17px;
+    letter-spacing: -0.02em;
+  }
+  .tag.strong .txt small {
+    font-size: 12.5px;
+  }
+
+  /* ------------------------------------------------------------ chapter rail */
+  .rail {
+    position: absolute;
+    left: 50%;
+    bottom: 3.4svh;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 11.5px;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .rail li {
+    transition: color 0.5s var(--ease);
+  }
+  .rail li.on {
+    color: var(--text);
+  }
+  .bar {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: 2.2svh;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(var(--arch-s, 0));
+    background: var(--grad);
+  }
+
+  /* ------------------------------------------------------------ the still version */
+  .still {
+    padding-block: clamp(72px, 12vw, 150px);
+  }
+  .still-head {
+    text-align: center;
+    max-width: 52rem;
+    margin: 0 auto clamp(32px, 5vw, 60px);
+  }
+  .still-head h2 {
+    margin-top: 12px;
+    font-size: clamp(34px, 5.4vw, 72px);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  .still-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 22px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 50px 120px -40px rgba(0, 0, 0, 0.9);
+  }
+  .still-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .still-grid li {
+    padding: 20px 22px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: rgba(148, 163, 184, 0.04);
+  }
+  .still-grid h3 {
+    margin: 8px 0 6px;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .still-grid p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .still-modes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .still-modes li {
+    --c: var(--tone);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent);
+    background: color-mix(in srgb, var(--tone) 8%, transparent);
+  }
+  .still-modes em {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--tone);
+    color: #07090f;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .still-modes span {
+    display: grid;
+    gap: 2px;
+  }
+  .still-modes b {
+    font-size: 15px;
+  }
+  .still-modes small {
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+</style>

@@ -49,3 +49,13 @@ Without it the site still builds; the demo section just has nothing to launch.
 Most of it follows the latest GitHub release by itself: version, download links, the star count and the demo (rebuilt daily). The story is edited in `src/data/story.ts`; its screenshots live in `src/assets/shots` (dark theme, 1440x1000 at 2x).
 
 The two films in `public/media` are encoded from the Hyperframes sources of the product tour and the "what's new" film.
+
+## The architecture film
+
+The "Architecture" section is a scroll-driven 3D film (Three.js): a laptop unfolds, the camera flies up to the chip and then down through the engine (UI, WSL 2, Alpine, Docker, two VHDX disks) and the sandboxes (WHP, NVX, OpenVMM, network filter, and the three modes). It is built to feel like one smooth drone shot, so keep camera moves slow and eased.
+
+- The timeline is a single number `s` from 0 to 1 over the pinned scroll. Captions, tags and the 3D scene read their windows from `src/data/arch.ts`; the camera path (`KEYS`) is in `src/scripts/arch/film.ts`, the scene in `src/scripts/arch/world.ts`.
+- The three.js code is a lazy chunk (about 150 kB gzip). It loads when the section is near the viewport and only where WebGL2 works, the screen is at least 860 px wide and motion is not reduced. Everyone else gets a still image and the captions as cards. `?motion=full` or `?motion=reduced` overrides the choice.
+- Textures and icons in `src/assets/arch` were generated with MAI-Image-2.7 (the icons with a transparent background). `poster.webp` (first frame, shown while the film loads) and `still.webp` (the fallback picture) are rendered from the scene itself.
+- To tune a frame, open the built site with `?motion=full&archdebug` and call `__arch.set(0.72)` in the console (0 to 1); `__arch.set(null)` returns control to the scroll.
+- To render the stills again, call `__arch.set(0)` and `__arch.set(0.72)` at 1920x1080 with the captions, tags and nav hidden, then save them as webp.
