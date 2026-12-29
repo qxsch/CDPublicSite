@@ -8,7 +8,7 @@ import jobsUrl from '../assets/arch/icon-jobs.webp?url';
 import toolsUrl from '../assets/arch/icon-tools.webp?url';
 import screenUrl from '../assets/shots/overview.webp?url';
 import { asset } from '../lib/url';
-import { captions, chapters, tags } from '../data/arch';
+import { captions, chapters, tags, END } from '../data/arch';
 
 // Two stills of the film, rendered from the scene itself (see README): the opening frame shows while the 3D loads, the engine frame is for everyone who gets no 3D.
 const posters = import.meta.glob<ImageMetadata>('../assets/arch/poster.webp', { eager: true, import: 'default' });
@@ -66,8 +66,16 @@ const modes = tags.filter((t) => t.strong);
       }
     </div>
 
-    <ol class="rail" aria-hidden="true">
-      {chapters.map((c) => <li data-chap data-at={c.at}>{c.label}</li>)}
+    <ol class="rail" aria-label="Jump to a chapter">
+      {
+        chapters.map((c) => (
+          <li>
+            <button type="button" data-chap data-at={c.at} data-go={(c.go / END).toFixed(4)}>
+              {c.label}
+            </button>
+          </li>
+        ))
+      }
     </ol>
     <div class="bar" aria-hidden="true"><i></i></div>
   </div>
@@ -114,9 +122,9 @@ const modes = tags.filter((t) => t.strong);
     background: var(--bg);
     --edge: 6vw;
   }
-  /* The film is pinned for a long, unhurried scroll. Everything else is the still version. */
+  /* The film is pinned for a long, unhurried scroll: 100svh plus 780svh for every unit of film time (END in data/arch.ts is 1.075). Everything else is the still version. */
   :global(html.js:not(.rm):not(.no3d)) .arch {
-    height: 880svh;
+    height: 940svh;
   }
   .pin {
     display: none;
@@ -328,13 +336,13 @@ const modes = tags.filter((t) => t.strong);
   }
 
   /* ------------------------------------------------------------ chapter rail */
+  /* The marks are buttons. Each has a roomy target, and the rail sits that much lower, so the words stay where they were. There is deliberately no hover style. */
   .rail {
     position: absolute;
     left: 50%;
-    bottom: 3.4svh;
+    bottom: max(0px, calc(3.4svh - 14px));
     transform: translateX(-50%);
     display: flex;
-    gap: 22px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -344,11 +352,22 @@ const modes = tags.filter((t) => t.strong);
     text-transform: uppercase;
     color: var(--text-3);
   }
-  .rail li {
+  .rail button {
+    display: block;
+    padding: 14px 11px;
+    border: 0;
+    background: none;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
     transition: color 0.5s var(--ease);
   }
-  .rail li.on {
+  .rail button.on {
     color: var(--text);
+  }
+  .rail button:focus-visible {
+    outline-offset: -4px;
+    border-radius: 10px;
   }
   .bar {
     position: absolute;
@@ -359,6 +378,7 @@ const modes = tags.filter((t) => t.strong);
     border-radius: 2px;
     background: rgba(148, 163, 184, 0.14);
     overflow: hidden;
+    pointer-events: none;
   }
   .bar i {
     display: block;

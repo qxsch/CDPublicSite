@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { captions, tags } from '../../data/arch';
+import { captions, tags, END } from '../../data/arch';
 import { makeRig, type Key } from './rig';
 import { buildWorld } from './world';
 import * as tx from './textures';
@@ -29,12 +29,16 @@ const KEYS: Key[] = [
   { s: 0.55, p: [-3, 22, 15], t: [0, 5.2, -1] },
   { s: 0.63, p: [0, 31, 5], t: [0, 5.4, -1] },
   { s: 0.71, p: [-7, 20, 12.5], t: [-1.4, 7.4, -0.5] },
-  { s: 0.79, p: [2, 18.5, 12.5], t: [2, 8.5, -1.5] },
-  { s: 0.835, p: [10.5, 16, 7], t: [5, 9.2, -2.8] },
-  { s: 0.875, p: [5.9, 13.9, 4.8], t: [3.8, 12.2, -2.4], fov: 26 },
-  { s: 0.915, p: [6.3, 13.9, 4.8], t: [5, 12.2, -2.4], fov: 26 },
-  { s: 0.955, p: [7.3, 13.9, 4.8], t: [6.2, 12.2, -2.4], fov: 26 },
-  { s: 1.0, p: [-3, 28, 20], t: [0.5, 6.5, -2.5], fov: 30 },
+  // The engine keeps its framing until it has folded; then the camera comes down in front of it and glides along the pair, system disk to data disk.
+  { s: 0.76, p: [-1.3, 18.85, 12.95], t: [0.8, 8.2, -1.1] },
+  { s: 0.8, p: [-3.4, 14.5, 13.5], t: [-0.1, 6.35, 1.8], fov: 28 },
+  { s: 0.845, p: [1.0, 14.0, 13.9], t: [0.5, 6.2, 1.9], fov: 28 },
+  { s: 0.875, p: [2, 18.5, 12.5], t: [2, 8.5, -1.5] },
+  { s: 0.91, p: [10.5, 16, 7], t: [5, 9.2, -2.8] },
+  { s: 0.95, p: [5.9, 13.9, 4.8], t: [3.8, 12.2, -2.4], fov: 26 },
+  { s: 0.99, p: [6.3, 13.9, 4.8], t: [5, 12.2, -2.4], fov: 26 },
+  { s: 1.03, p: [7.3, 13.9, 4.8], t: [6.2, 12.2, -2.4], fov: 26 },
+  { s: END, p: [-3, 28, 20], t: [0.5, 6.5, -2.5], fov: 30 },
 ];
 
 function studioEnv(renderer: THREE.WebGLRenderer) {
@@ -139,12 +143,14 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
   const tagEls = Array.from(root.querySelectorAll<HTMLElement>('[data-tag]')).map((el) => ({ el, def: tags.find((t) => t.id === el.dataset.tag)! }));
   const capEls = Array.from(root.querySelectorAll<HTMLElement>('[data-cap]'));
   const chapEls = Array.from(root.querySelectorAll<HTMLElement>('[data-chap]'));
+  let chapNow = -2;
   const v = new THREE.Vector3();
 
   const progress = () => {
+    // The chapter marks in architecture.ts scroll to the reverse of this.
     const r = root.getBoundingClientRect();
     const travel = r.height - innerHeight;
-    return travel > 1 ? clamp(-r.top / travel) : 0;
+    return travel > 1 ? clamp(-r.top / travel) * END : 0;
   };
 
   let sm = progress();
@@ -168,7 +174,7 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
     rig.at(sm, camera, time, override !== null ? 0 : 1, Math.max(1, 1.6 / camera.aspect));
     // From the first caption on, the picture sits a little right of centre, so the words have the left third to themselves.
     // During the three close-ups there is no text, so the picture comes back to the middle.
-    const shift = 0.075 * seg(sm, 0.1, 0.17) * (1 - seg(sm, 0.835, 0.86) * (1 - seg(sm, 0.965, 0.985)));
+    const shift = 0.075 * seg(sm, 0.1, 0.17) * (1 - seg(sm, 0.91, 0.935) * (1 - seg(sm, 1.04, 1.06)));
     if (shift > 1e-4) {
       const fw = stage.clientWidth;
       const fh = stage.clientHeight;
@@ -208,8 +214,17 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
       el.style.visibility = k < 0.005 ? 'hidden' : 'visible';
     });
     root.style.setProperty('--capk', capk.toFixed(3));
-    root.style.setProperty('--arch-s', sm.toFixed(4));
-    chapEls.forEach((el) => el.classList.toggle('on', sm >= Number(el.dataset.at) - 0.001));
+    root.style.setProperty('--arch-s', (sm / END).toFixed(4));
+    let cur = -1;
+    chapEls.forEach((el, i) => {
+      const lit = sm >= Number(el.dataset.at) - 0.001;
+      el.classList.toggle('on', lit);
+      if (lit) cur = i;
+    });
+    if (cur !== chapNow) {
+      chapNow = cur;
+      chapEls.forEach((el, i) => (i === cur ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current')));
+    }
 
     if (first) {
       first = false;

@@ -216,6 +216,7 @@ export function buildWorld(a: Assets) {
 
   // ---------- die floorplan: helpers ----------
   const Y = 0.2; // the die's top face, in die space
+  const DISK_Z = 3.35; // the disks' centre, in die space: WSL 2 ends at 1.7 and the die at 4.5
 
   function slab(w: number, h: number, d: number, tone: number, o: { face?: boolean; r?: number } = {}) {
     const g = new THREE.Group();
@@ -304,15 +305,17 @@ export function buildWorld(a: Assets) {
   anchor('alpine', alpine.g, 2.3, 0.22, 0.45);
   anchor('docker', docker.g, 1.8, 0.22, 0);
 
-  // disks on the package's front strip
+  // The two disks sit on the die right in front of WSL 2, so they are in the picture whenever the engine is.
   const disks = new THREE.Group();
-  disks.position.set(0, 0.3, 5.6);
-  chip.add(disks);
+  disks.position.set(0, Y, DISK_Z);
+  die.add(disks);
   const diskDefs = [
     { x: -2.0, tone: C.disk1, fill: 1.0, id: 'disk1' },
     { x: 1.2, tone: C.disk2, fill: 0.55, id: 'disk2' },
   ];
   const diskBlocks: THREE.Object3D[] = [];
+  const diskFills: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  const diskFaces: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   for (const d of diskDefs) {
     const s = slab(2.6, 0.3, 1.3, d.tone);
     s.g.position.x = d.x;
@@ -325,6 +328,8 @@ export function buildWorld(a: Assets) {
     s.g.add(track, fill);
     disks.add(s.g);
     diskBlocks.push(s.g);
+    diskFills.push(fill);
+    diskFaces.push(s.face!);
     anchor(d.id, s.g, d.id === 'disk1' ? -1.3 : 1.3, 0.3, 0);
   }
 
@@ -462,9 +467,7 @@ export function buildWorld(a: Assets) {
     addTrace(
       [
         [x, ty, 1.7],
-        [x, ty, 4.55],
-        [x, 0.07, 4.78],
-        [x, 0.07, 5.95],
+        [x, ty, DISK_Z - 0.65],
       ],
       c,
       [0.62, 0.68],
@@ -532,12 +535,21 @@ export function buildWorld(a: Assets) {
       b.g.scale.y = Math.max(0.001, t);
       b.g.visible = t > 0.001;
     });
-    cells.forEach((c) => (c.g.visible = s > 0.76));
+    cells.forEach((c) => (c.g.visible = s > T.sbx[0] - 0.015));
     diskBlocks.forEach((d) => {
       const t = easeOut(clamp((s - (T.blocks[0] + 0.03)) / 0.05));
       d.scale.y = Math.max(0.001, t);
       d.visible = t > 0.001;
     });
+
+    // Independent lifecycles: an update replaces the system disk, so its bar is written again and it flashes once. Nothing moves, and the data disk is not touched.
+    const up = easeInOut(win(s, T.update));
+    const level = Math.cos(Math.PI * up) ** 2;
+    const sysFill = diskFills[0];
+    sysFill.scale.x = Math.max(0.001, level);
+    sysFill.position.x = -1.0 + level;
+    sysFill.material.color.set(C.disk1).multiplyScalar(2.4 + 2.6 * Math.sin(Math.PI * up));
+    diskFaces[0].material.color.setScalar(1 + 0.8 * Math.sin(Math.PI * up));
 
     // Level two: the engine pulls apart into its layers.
     const en = easeInOut(win(s, T.engine)) * (1 - easeInOut(win(s, T.engineBack)));
