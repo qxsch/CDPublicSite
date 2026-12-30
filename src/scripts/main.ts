@@ -393,6 +393,11 @@ if (motionBtn) {
   if (release?.tag_name) {
     const version = String(release.tag_name).replace(/^v/, '');
     $$('[data-release-version]').forEach((el) => (el.textContent = version));
+    // Every link baked in at build time may belong to an older release; a platform without an asset in this one
+    // gets its release page, as downloadUrl() does on the server.
+    if (release.html_url) {
+      $$<HTMLAnchorElement>('[data-release-link], [data-dl], [data-dl-link]').forEach((link) => (link.href = release.html_url));
+    }
     for (const a of release.assets ?? []) {
       const key = assetKey(a.name);
       if (!key) continue;

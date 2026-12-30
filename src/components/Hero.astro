@@ -29,7 +29,7 @@ const { release } = Astro.props;
   </div>
 
   <div class="container hero-inner">
-    <a class="pill" href={release.url} target="_blank" rel="noopener" data-reveal>
+    <a class="pill" href={release.url} target="_blank" rel="noopener" data-release-link data-reveal>
       <span class="dot"></span>
       <span>Version <span data-release-version>{release.version}</span></span>
       <span class="sep">·</span>
