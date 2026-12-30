@@ -119,7 +119,7 @@ if (story) {
 }
 
 /* ------------------------------------------------------------- tile light */
-$$('.tile').forEach((tile) => {
+$$('.tile, [data-light]').forEach((tile) => {
   tile.addEventListener('pointermove', (e) => {
     const r = tile.getBoundingClientRect();
     tile.style.setProperty('--mx', `${e.clientX - r.left}px`);

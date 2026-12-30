@@ -99,9 +99,39 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  sbom:
+    name: Generate the SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Of the release the site offers: its Rust crates (Cargo.lock at its tag, through cargo metadata) and what the
+      # full edition bundles (its *-sources.txt files). The /sbom page lists it and links every input.
+      - name: Generate the SBOM of the latest release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/build-sbom.mjs
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: public/sbom
+          if-no-files-found: error
+          retention-days: 3
+
   site:
     name: Build the site
-    needs: demo
+    needs: [demo, sbom]
+    # Without the SBOM the site still ships; the /sbom page then says it has not been generated.
+    if: ${{ !cancelled() && needs.demo.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -122,6 +152,13 @@ jobs:
           name: demo
           path: public/demo
 
+      - name: Download the SBOM
+        if: needs.sbom.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: sbom
+          path: public/sbom
+
       - run: npm ci
 
       - name: Build the site
@@ -139,7 +176,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: site
-    if: github.event_name != 'pull_request'
+    if: ${{ !cancelled() && needs.site.result == 'success' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "demo": "node scripts/build-demo.mjs",
+    "sbom": "node scripts/build-sbom.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {

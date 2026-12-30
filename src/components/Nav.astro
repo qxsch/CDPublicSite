@@ -5,8 +5,10 @@ import DownloadMenu from './DownloadMenu.astro';
 
 interface Props {
   release: Release;
+  /** The home page, on other pages: the section links point there. */
+  home?: string;
 }
-const { release } = Astro.props;
+const { release, home = '' } = Astro.props;
 
 const links = [
   { href: '#story', label: 'Features' },
@@ -20,13 +22,13 @@ const links = [
 
 <header class="nav" data-nav>
   <div class="nav-in container">
-    <a class="brand" href="#top" aria-label="Container Desktop, back to top">
+    <a class="brand" href={home || '#top'} aria-label={home ? 'Container Desktop, home' : 'Container Desktop, back to top'}>
       <img src={asset('logo.svg')} width="30" height="30" alt="" />
       <span>Container Desktop</span>
     </a>
 
     <nav class="links" aria-label="Primary">
-      {links.map((l) => <a href={l.href} class:list={[l.desktopOnly && 'desktop-only']}>{l.label}</a>)}
+      {links.map((l) => <a href={home + l.href} class:list={[l.desktopOnly && 'desktop-only']}>{l.label}</a>)}
     </nav>
 
     <div class="actions">
@@ -37,7 +39,7 @@ const links = [
         >
         <span class="stars" data-stars hidden></span>
       </a>
-      <DownloadMenu release={release} label="Download" plain small align="end" />
+      <DownloadMenu release={release} label="Download" plain small align="end" home={home} />
     </div>
   </div>
 </header>

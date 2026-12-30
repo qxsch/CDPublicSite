@@ -14,8 +14,10 @@ interface Props {
   /** Where the menu opens, and how it lines up with the button. */
   dir?: 'down' | 'up';
   align?: 'center' | 'end';
+  /** The home page, on other pages: "#editions" points there. */
+  home?: string;
 }
-const { release, label = 'Download', small = false, plain = false, dir = 'down', align = 'center' } = Astro.props;
+const { release, label = 'Download', small = false, plain = false, dir = 'down', align = 'center', home = '' } = Astro.props;
 
 const platforms = [
   { id: 'win-x64', label: 'Windows', sub: 'x64', icon: 'win', ext: 'MSI' },
@@ -31,7 +33,7 @@ const editions = [
 ---
 
 <div class="dlmenu" data-dlmenu data-dir={dir} data-align={align}>
-  <a class:list={['btn', 'btn-primary', 'main', small && 'btn-sm']} href="#editions" data-dl-primary>
+  <a class:list={['btn', 'btn-primary', 'main', small && 'btn-sm']} href={`${home}#editions`} data-dl-primary>
     {
       !plain && (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" /></svg>
@@ -77,7 +79,7 @@ const editions = [
     }
     <p class="foot" role="none">
       <a role="menuitem" tabindex="-1" href={release.url} target="_blank" rel="noopener" data-release-link>Release notes for <span data-release-version>{release.version}</span> ↗</a>
-      <a role="menuitem" tabindex="-1" href="#editions">Compare editions</a>
+      <a role="menuitem" tabindex="-1" href={`${home}#editions`}>Compare editions</a>
     </p>
   </div>
 </div>

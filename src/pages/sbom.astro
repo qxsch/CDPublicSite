@@ -1,0 +1,962 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { asset } from '../lib/url';
+import { getRelease } from '../lib/release';
+
+interface Sbom {
+  release: { version: string; tag: string; url: string; published: string; commit: string };
+  generated: string;
+  generator: string;
+  run?: string;
+  sources: { label: string; url: string; note: string }[];
+  editions: { id: string; label: string }[];
+  platforms: { id: string; label: string; sub: string }[];
+  variants: { edition: string; platform: string; file: string; installer: string; counts: Record<Group, number> }[];
+  packages: { n: string; v: string; t: Type; l: string; u: string; m: number }[];
+}
+type Type = 'cargo' | 'apk' | 'deb' | 'bundled';
+type Group = 'rust' | 'system' | 'bundled';
+
+const release = await getRelease();
+
+// public/sbom is generated from the release by `npm run sbom` (and by the deploy workflow): scripts/build-sbom.mjs.
+// Builds run from the project root. import.meta.url points into the bundled output, so it cannot locate public/.
+let sbom: Sbom | undefined;
+try {
+  sbom = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'sbom', 'sbom.json'), 'utf8'));
+} catch {
+  /* not generated */
+}
+
+const TYPES: Record<Type, { label: string; group: Group }> = {
+  cargo: { label: 'Rust', group: 'rust' },
+  apk: { label: 'Alpine', group: 'system' },
+  deb: { label: 'Debian', group: 'system' },
+  bundled: { label: 'Bundled', group: 'bundled' },
+};
+const GROUPS: { id: Group | 'all'; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'rust', label: 'Rust crates' },
+  { id: 'system', label: 'System packages' },
+  { id: 'bundled', label: 'Bundled software' },
+];
+
+const day = (iso: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
+const time = (iso: string) => new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }).format(new Date(iso));
+const short = (v: string) => (v.length > 22 ? `${v.slice(0, 12)}…` : v);
+
+// Shown first, and the only view without JavaScript: the first edition (full) for the first platform (Windows x64).
+const first = 0;
+const variants = (sbom?.variants ?? []).map((v) => ({ ...v, href: asset(`sbom/${v.file}`) }));
+const total = (i: number) => {
+  const c = variants[i]?.counts;
+  return c ? c.rust + c.system + c.bundled : 0;
+};
+---
+
+<Base
+  title="Software Bill of Materials · Container Desktop"
+  description={`Every package inside Container Desktop${sbom ? ` ${sbom.release.version}` : ''}: the Rust crates of the app, and the engine, Linux packages and tools the full edition brings along. With versions, licenses and SPDX 2.3 documents.`}
+>
+  <Nav release={release} home={asset('')} />
+  <main id="main" class="sbom" data-sbom>
+    <section class="head container">
+      <span class="eyebrow" data-reveal>Transparency</span>
+      <h1 class="display" data-reveal style="--d:1">Software Bill<br /><span class="grad-text">of Materials.</span></h1>
+      <p class="lead" data-reveal style="--d:2">
+        Every package inside Container Desktop: the Rust crates of the app and, in the full edition, the engine, Linux packages and tools it brings along. Generated from the release and its source, never written by hand.
+      </p>
+      {
+        sbom && (
+          <>
+            <div class="facts" data-reveal style="--d:3">
+              <a class="chip" href={sbom.release.url} target="_blank" rel="noopener">
+                <span class="dot" />
+                Version {sbom.release.version} ↗
+              </a>
+              <span class="chip">Released {day(sbom.release.published)}</span>
+              <span class="chip">
+                Refreshed {day(sbom.generated)}, {time(sbom.generated)} UTC
+              </span>
+            </div>
+            <div class="cta" data-reveal style="--d:4">
+              <a class="btn btn-primary" href={variants[first].href} download data-sbom-download>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" />
+                </svg>
+                Download SPDX JSON
+              </a>
+              <a class="btn" href="#sources">
+                Where it comes from
+              </a>
+            </div>
+            <p class="hint" data-reveal style="--d:4">
+              SPDX 2.3, for your audit tooling: <span data-sbom-label>{sbom.editions[0].label}, {sbom.platforms[0].label} {sbom.platforms[0].sub}</span>.
+            </p>
+          </>
+        )
+      }
+    </section>
+
+    {
+      !sbom ? (
+        <section class="container">
+          <p class="missing">
+            The bill of materials is generated from the latest release when the site is built: run <code>npm run sbom</code>.
+          </p>
+        </section>
+      ) : (
+        <>
+          <section class="container list" aria-label="Packages">
+            <div class="pickers">
+              <fieldset class="picker">
+                <legend>Edition</legend>
+                <div class="seg">
+                  {sbom.editions.map((e, i) => (
+                    <label>
+                      <input type="radio" name="edition" value={e.id} checked={i === 0} />
+                      <span>{e.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset class="picker">
+                <legend>Platform</legend>
+                <div class="seg">
+                  {sbom.platforms.map((p, i) => (
+                    <label>
+                      <input type="radio" name="platform" value={p.id} checked={i === 0} />
+                      <span>
+                        {p.id.startsWith('win') ? (
+                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.35L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.35z" /></svg>
+                        ) : (
+                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.15-2.8.85-3.5.85s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.75 3-.75s1.8.75 3 .72c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6-.03-.01-2.5-.95-2.5-3.7zM14.2 5.8c.6-.8 1.1-1.8.95-2.8-.9.04-2 .6-2.6 1.4-.6.65-1.1 1.7-.95 2.7 1 .08 2-.5 2.6-1.3z" /></svg>
+                        )}
+                        {p.label} <small>{p.sub}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+            <p class="nojs">
+              {sbom.editions[0].label}, {sbom.platforms[0].label} {sbom.platforms[0].sub}. The other editions and platforms are in the <a href="#documents">SPDX documents</a>.
+            </p>
+
+            <div class="stats">
+              <div class="stat total">
+                <span>Total packages</span>
+                <strong data-count="total">{total(first)}</strong>
+              </div>
+              <div class="stat">
+                <span>Rust crates</span>
+                <strong data-count="rust">{variants[first].counts.rust}</strong>
+              </div>
+              <div class="stat">
+                <span>System packages</span>
+                <strong data-count="system">{variants[first].counts.system}</strong>
+              </div>
+              <div class="stat">
+                <span>Bundled software</span>
+                <strong data-count="bundled">{variants[first].counts.bundled}</strong>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="toolbar">
+                <label class="search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
+                  <span class="sr-only">Filter packages</span>
+                  <input type="search" placeholder="Filter by name, version or license" autocomplete="off" spellcheck="false" data-sbom-filter />
+                </label>
+                <fieldset class="seg types">
+                  <legend class="sr-only">Package type</legend>
+                  {GROUPS.map((g, i) => (
+                    <label>
+                      <input type="radio" name="type" value={g.id} checked={i === 0} />
+                      <span>
+                        {g.label} <em data-count={g.id === 'all' ? 'total' : g.id}>{g.id === 'all' ? total(first) : variants[first].counts[g.id]}</em>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Package</th>
+                      <th scope="col">Version</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">License</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sbom.packages.map((p) => (
+                      <tr data-m={p.m} data-g={TYPES[p.t].group} hidden={!(p.m & (1 << first))}>
+                        <td class="name">{p.u ? <a href={p.u} target="_blank" rel="noopener">{p.n}</a> : p.n}</td>
+                        <td class="ver mono" title={p.v.length > 22 ? p.v : undefined}>{short(p.v)}</td>
+                        <td class="kind">
+                          <span class={`type t-${p.t}`}>{TYPES[p.t].label}</span>
+                        </td>
+                        <td class="lic mono">{p.l || <span class="none" title="No license declared">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="empty" hidden data-sbom-empty>
+                  No package matches.
+                </p>
+              </div>
+              <p class="shown" data-sbom-shown>{total(first)} packages</p>
+            </div>
+          </section>
+
+          <section class="container sources" id="sources">
+            <div class="section-head" data-reveal>
+              <span class="eyebrow">Sources</span>
+              <h2 class="display">
+                Where the list <span class="grad-text">comes from.</span>
+              </h2>
+              <p>
+                Each deploy of this site generates it again, at least once a day, from the release the site offers. Every input is linked here, so you can check it.
+              </p>
+            </div>
+
+            <div class="cards">
+              <article class="card" data-reveal data-light>
+                <h3>How it is made</h3>
+                <ul class="how">
+                  <li>
+                    <strong>Rust crates.</strong> <code>Cargo.lock</code> at {sbom.release.tag}, resolved for each platform and edition with <code>cargo metadata</code>, the way the release builds it. Licenses as the crates declare them. Dev-dependencies are left out: they are not part of a build.
+                  </li>
+                  <li>
+                    <strong>System packages and bundled software.</strong> The source lists the release publishes for the full edition, with the version, license and source links of everything it carries: the Docker engine, the Linux packages of its system disk, the command line tools.
+                  </li>
+                  <li>
+                    <strong>Licenses.</strong> Bundled software without a declared license gets the one GitHub detects in its repository. A dash means none is declared.
+                  </li>
+                  <li>
+                    <strong>Checksums.</strong> SHA-256 of every installer from the release, of every crate from <code>Cargo.lock</code>. Both are in the SPDX documents.
+                  </li>
+                </ul>
+              </article>
+
+              <article class="card" data-reveal data-light style="--d:1">
+                <h3>Inputs</h3>
+                <ul class="inputs">
+                  {sbom.sources.map((s) => (
+                    <li>
+                      <a href={s.url} target="_blank" rel="noopener">
+                        {s.label} ↗
+                      </a>
+                      <span>{s.note}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p class="made">
+                  Refreshed {day(sbom.generated)}, {time(sbom.generated)} UTC, from <a href={`https://github.com/qxsch/ContainerDesktop/tree/${sbom.release.commit}`} target="_blank" rel="noopener" class="mono">{sbom.release.commit.slice(0, 7)}</a>
+                  {sbom.run && (
+                    <>
+                      {' '}
+                      in <a href={sbom.run} target="_blank" rel="noopener">this workflow run</a>
+                    </>
+                  )}
+                  , by <a href={sbom.generator} target="_blank" rel="noopener">scripts/build-sbom.mjs</a>.
+                </p>
+              </article>
+
+              <article class="card" id="documents" data-reveal data-light style="--d:2">
+                <h3>SPDX documents</h3>
+                <ul class="docs">
+                  {variants.map((v, i) => {
+                    const e = sbom.editions.find((x) => x.id === v.edition);
+                    const p = sbom.platforms.find((x) => x.id === v.platform);
+                    return (
+                      <li>
+                        <a href={v.href} download>
+                          {e?.label}, {p?.label} {p?.sub}
+                        </a>
+                        <span class="mono">{total(i)} packages</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </article>
+            </div>
+          </section>
+        </>
+      )
+    }
+  </main>
+  <Footer release={release} />
+  {sbom && <script type="application/json" id="sbom-variants" set:html={JSON.stringify(variants.map(({ edition, platform, href, counts }) => ({ edition, platform, href, counts })))} />}
+  {sbom && <script type="application/json" id="sbom-names" set:html={JSON.stringify({ editions: sbom.editions, platforms: sbom.platforms })} />}
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-sbom]');
+  const variantsJson = document.getElementById('sbom-variants');
+  if (root && variantsJson) {
+    type Counts = Record<'rust' | 'system' | 'bundled', number>;
+    const variants: { edition: string; platform: string; href: string; counts: Counts }[] = JSON.parse(variantsJson.textContent!);
+    const names: { editions: { id: string; label: string }[]; platforms: { id: string; label: string; sub: string }[] } = JSON.parse(document.getElementById('sbom-names')!.textContent!);
+    const rows = Array.from(root.querySelectorAll<HTMLTableRowElement>('tbody tr')).map((tr) => ({ tr, m: Number(tr.dataset.m), g: tr.dataset.g, q: tr.textContent!.toLowerCase() }));
+    const filter = root.querySelector<HTMLInputElement>('[data-sbom-filter]')!;
+    const download = root.querySelector<HTMLAnchorElement>('[data-sbom-download]')!;
+    const label = root.querySelector('[data-sbom-label]')!;
+    const shown = root.querySelector('[data-sbom-shown]')!;
+    const empty = root.querySelector<HTMLElement>('[data-sbom-empty]')!;
+    const radio = (name: string, value: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
+    const picked = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
+
+    // A shared link (?edition=ui&platform=mac-arm64) opens that view. Otherwise the full edition for the visitor's system.
+    const params = new URLSearchParams(location.search);
+    const mac = /Macintosh|Mac OS X/i.test(navigator.userAgent) && !/iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const start = { edition: params.get('edition'), platform: params.get('platform') ?? (mac ? 'mac-arm64' : null) };
+    if (start.edition) radio('edition', start.edition)?.click();
+    if (start.platform) radio('platform', start.platform)?.click();
+
+    const update = (remember = false) => {
+      const edition = picked('edition');
+      const platform = picked('platform');
+      const group = picked('type');
+      const query = filter.value.trim().toLowerCase();
+      const i = variants.findIndex((v) => v.edition === edition && v.platform === platform);
+      const v = variants[i];
+      const bit = 1 << i;
+
+      const counts: Record<string, number> = { ...v.counts, total: v.counts.rust + v.counts.system + v.counts.bundled };
+      root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => (el.textContent = String(counts[el.dataset.count!])));
+
+      let n = 0;
+      for (const r of rows) {
+        const show = (r.m & bit) !== 0 && (group === 'all' || r.g === group) && (!query || r.q.includes(query));
+        if (r.tr.hidden === show) r.tr.hidden = !show;
+        if (show) n++;
+      }
+      empty.hidden = n > 0;
+      shown.textContent = n === counts.total ? `${n} packages` : `${n} of ${counts.total} packages`;
+
+      const e = names.editions.find((x) => x.id === edition)!;
+      const p = names.platforms.find((x) => x.id === platform)!;
+      label.textContent = `${e.label}, ${p.label} ${p.sub}`;
+      download.href = v.href;
+
+      if (remember) {
+        const url = new URL(location.href);
+        url.searchParams.set('edition', edition);
+        url.searchParams.set('platform', platform);
+        history.replaceState(null, '', url);
+      }
+    };
+
+    root.addEventListener('change', (e) => update((e.target as HTMLInputElement).name !== 'type'));
+    filter.addEventListener('input', () => update());
+    update();
+  }
+</script>
+
+<style>
+  .sbom {
+    position: relative;
+    padding-top: calc(var(--nav-h) + clamp(56px, 9vw, 120px));
+  }
+  .sbom::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 720px;
+    z-index: -1;
+    background:
+      radial-gradient(60% 55% at 15% 0%, rgba(var(--accent-rgb), 0.14), transparent 70%),
+      radial-gradient(50% 50% at 85% 10%, rgba(var(--accent-2-rgb), 0.16), transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ---- head ---- */
+  .head {
+    display: grid;
+    justify-items: start;
+    gap: 22px;
+  }
+  h1 {
+    font-size: clamp(48px, 8vw, 104px);
+  }
+  .lead {
+    max-width: 700px;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.45;
+    color: #b4bfd2;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  a.chip {
+    transition: border-color 0.25s, color 0.25s;
+  }
+  a.chip:hover {
+    color: var(--text);
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .hint {
+    color: var(--text-3);
+    font-size: 14.5px;
+  }
+  .hint span {
+    color: var(--text-2);
+  }
+  .missing {
+    margin-top: 56px;
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-strong);
+    color: var(--text-2);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    color: var(--text);
+  }
+
+  /* ---- pickers ---- */
+  .list {
+    margin-top: clamp(56px, 7vw, 96px);
+    display: grid;
+    gap: 22px;
+  }
+  .pickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 28px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .picker {
+    display: grid;
+    gap: 10px;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(12, 18, 29, 0.6);
+  }
+  .seg label {
+    position: relative;
+    cursor: pointer;
+  }
+  .seg input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .seg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    color: var(--text-2);
+    font-size: 14.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .seg span svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+  .seg small {
+    color: var(--text-3);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .seg label:hover span {
+    color: var(--text);
+  }
+  .seg input:checked + span {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.14);
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.45);
+  }
+  .seg input:checked + span small {
+    color: var(--text-2);
+  }
+  .seg input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .nojs {
+    color: var(--text-2);
+  }
+  .nojs a {
+    color: var(--accent);
+  }
+  :global(html.js) .nojs {
+    display: none;
+  }
+  :global(html:not(.js)) .pickers,
+  :global(html:not(.js)) .toolbar {
+    display: none;
+  }
+
+  /* ---- stats ---- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .stat {
+    display: grid;
+    gap: 8px;
+    padding: 22px 24px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(19, 28, 44, 0.75), rgba(11, 16, 25, 0.75));
+  }
+  .stat span {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .stat strong {
+    font-size: clamp(32px, 3.6vw, 46px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat.total {
+    border-color: rgba(var(--accent-rgb), 0.35);
+    background:
+      radial-gradient(90% 90% at 100% 0%, rgba(var(--accent-2-rgb), 0.2), transparent 60%),
+      linear-gradient(180deg, rgba(19, 28, 44, 0.85), rgba(11, 16, 25, 0.85));
+  }
+  .stat.total strong {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ---- table ---- */
+  .table-card {
+    border-radius: 24px;
+    border: 1px solid var(--border-strong);
+    background: rgba(11, 16, 25, 0.8);
+    overflow: hidden;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 420px;
+  }
+  .search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 17px;
+    height: 17px;
+    translate: 0 -50%;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+  .search input {
+    width: 100%;
+    height: 44px;
+    padding: 0 16px 0 42px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(8, 12, 19, 0.7);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    transition: border-color 0.2s;
+  }
+  .search input::placeholder {
+    color: var(--text-3);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: rgba(var(--accent-rgb), 0.6);
+  }
+  .types span {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .types em {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+  .types input:checked + span em {
+    color: var(--accent);
+  }
+  .scroll {
+    max-height: min(72vh, 920px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 12px 20px;
+    background: #0d1420;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  td {
+    padding: 11px 20px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    vertical-align: top;
+  }
+  tbody tr:hover td {
+    background: var(--hover);
+  }
+  .name a {
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .name a:hover {
+    color: var(--accent);
+  }
+  .ver {
+    color: var(--text-2);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .lic {
+    color: var(--text-2);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .none {
+    color: var(--text-3);
+  }
+  .type {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .t-cargo {
+    background: rgba(251, 146, 60, 0.14);
+    color: var(--orange);
+  }
+  .t-apk {
+    background: rgba(96, 165, 250, 0.14);
+    color: var(--info);
+  }
+  .t-deb {
+    background: rgba(244, 114, 182, 0.14);
+    color: var(--pink);
+  }
+  .t-bundled {
+    background: rgba(var(--accent-2-rgb), 0.18);
+    color: #a993ff;
+  }
+  .empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-3);
+  }
+  .shown {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--text-3);
+    font-size: 13.5px;
+  }
+
+  /* ---- sources ---- */
+  .sources {
+    padding-block: clamp(96px, 12vw, 160px) clamp(72px, 9vw, 120px);
+  }
+  .section-head h2 {
+    font-size: clamp(36px, 5vw, 64px);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: clamp(14px, 1.6vw, 22px);
+    align-items: start;
+  }
+  /* Each card glows from its own corner (cyan, blue, violet), has a gradient edge, and on hover a light that follows
+     the pointer (main.ts sets --mx and --my on [data-light]) and a sheen that sweeps across once. */
+  .card {
+    --tint: var(--accent-rgb);
+    --at: 0% 0%;
+    --mx: 50%;
+    --my: 0%;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 18px;
+    padding: clamp(22px, 2.4vw, 32px);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(120% 70% at var(--at), rgba(var(--tint), 0.2), transparent 60%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 35%),
+      linear-gradient(180deg, rgba(19, 28, 44, 0.88), rgba(11, 16, 25, 0.88));
+    box-shadow:
+      0 40px 100px -50px rgba(var(--tint), 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .card:nth-child(2) {
+    --tint: 79, 150, 246;
+    --at: 50% 0%;
+  }
+  .card:nth-child(3) {
+    --tint: var(--accent-2-rgb);
+    --at: 100% 0%;
+  }
+  .card::before,
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .card::before {
+    padding: 1px;
+    background: var(--grad);
+    opacity: 0.45;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    transition: opacity 0.4s;
+  }
+  .card::after {
+    z-index: -1;
+    background:
+      radial-gradient(380px circle at var(--mx) var(--my), rgba(var(--tint), 0.18), transparent 60%),
+      linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, 0.08) 50%, transparent 58%);
+    background-size: 100% 100%, 250% 100%;
+    background-position: 0 0, 100% 0;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 0.4s, background-position 1.2s var(--ease);
+  }
+  .card:hover::before {
+    opacity: 0.95;
+  }
+  .card:hover::after {
+    opacity: 1;
+    background-position: 0 0, 0% 0;
+  }
+  :global(.rm) .card:hover::after {
+    background-position: 0 0, 100% 0;
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+  }
+  .how li {
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .how strong {
+    color: var(--text);
+  }
+  .inputs li,
+  .docs li {
+    display: grid;
+    gap: 2px;
+    font-size: 14.5px;
+  }
+  .inputs a,
+  .docs a,
+  .made a {
+    color: var(--text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    transition: color 0.2s;
+  }
+  .inputs a:hover,
+  .docs a:hover,
+  .made a:hover {
+    color: var(--accent);
+  }
+  .inputs span,
+  .docs span {
+    color: var(--text-3);
+    font-size: 13.5px;
+  }
+  .made {
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-3);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1080px) {
+    .cards {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cards .card:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 760px) {
+    .picker,
+    .seg.types {
+      flex: 1 1 100%;
+    }
+    .picker .seg,
+    .seg.types {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 20px;
+    }
+    .picker .seg span,
+    .seg.types span {
+      flex-wrap: wrap;
+      gap: 0 7px;
+      width: 100%;
+      height: auto;
+      min-height: 40px;
+      padding: 7px 14px;
+      border-radius: 16px;
+      white-space: normal;
+    }
+    .stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cards {
+      grid-template-columns: 1fr;
+    }
+    .toolbar {
+      padding: 12px;
+    }
+    .search {
+      max-width: none;
+    }
+  }
+  /* On a phone each package is a two-line entry instead of a table row: name and version, then type and license. */
+  @media (max-width: 600px) {
+    table,
+    tbody {
+      display: block;
+      min-width: 0;
+    }
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    tbody tr:not([hidden]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name name ver"
+        "type lic lic";
+      align-items: center;
+      gap: 6px 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    }
+    td {
+      padding: 0;
+      border: 0;
+    }
+    td.name {
+      grid-area: name;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    td.ver {
+      grid-area: ver;
+      text-align: right;
+    }
+    td.kind {
+      grid-area: type;
+    }
+    td.lic {
+      grid-area: lic;
+      min-width: 0;
+      font-size: 12px;
+    }
+    .shown {
+      padding-inline: 16px;
+    }
+  }
+</style>

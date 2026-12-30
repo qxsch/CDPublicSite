@@ -7,3 +7,7 @@ dist/
 # Built from the Container Desktop sources by `npm run demo` (and by the deploy workflow).
 public/demo/
 .demo-src/
+
+# Generated from the latest Container Desktop release by `npm run sbom` (and by the deploy workflow).
+public/sbom/
+.sbom-src/

@@ -7,8 +7,9 @@ The public site for [Container Desktop](https://github.com/qxsch/ContainerDeskto
 `.github/workflows/deploy.yml` builds and publishes everything to GitHub Pages, in this order:
 
 1. **demo**: checks out `qxsch/ContainerDesktop` (`main` by default), compiles its UI (Leptos) to WebAssembly with `trunk build --release` and stores the result as the `demo` artifact. The build is the app's own demo mode (mock data), with the "update available" banner hidden.
-2. **site**: downloads the demo into `public/demo`, runs `npm run build` and uploads `dist` as the Pages artifact. The latest release (version and download links) is read from the GitHub API at build time. Pre-releases and drafts are never offered, and neither is a release that was published less than 2 hours ago (`MIN_RELEASE_AGE_MS` in `src/lib/release.ts`): the one before it is offered until it has had time to settle. The browser applies the same rule when it refreshes the version and links.
-3. **deploy**: publishes the artifact to Pages (skipped on pull requests, which only build).
+2. **sbom** (in parallel with demo): generates the software bill of materials of the release the site offers with `scripts/build-sbom.mjs` and stores it as the `sbom` artifact (see [The SBOM](#the-sbom)). If it fails, the site still ships and its `/sbom` page says that the list has not been generated.
+3. **site**: downloads the demo into `public/demo` and the SBOM into `public/sbom`, runs `npm run build` and uploads `dist` as the Pages artifact. The latest release (version and download links) is read from the GitHub API at build time. Pre-releases and drafts are never offered, and neither is a release that was published less than 2 hours ago (`MIN_RELEASE_AGE_MS` in `src/lib/release.ts`): the one before it is offered until it has had time to settle. The browser applies the same rule when it refreshes the version and links.
+4. **deploy**: publishes the artifact to Pages (skipped on pull requests, which only build).
 
 It runs on every push to `main`, daily at 04:17 UTC (so new app commits and releases show up without touching this repo), on pull requests (build only), by hand, and on demand from the app repo:
 
@@ -43,6 +44,26 @@ CD_REF=v0.30.0 npm run demo                       # a tag or branch
 ```
 
 Without it the site still builds; the demo section just has nothing to launch.
+
+## The SBOM
+
+The `/sbom` page (linked last in the footer) lists every package in the release the site offers, per edition and platform, with a download of the SPDX 2.3 document of each of the 8 installers. Nothing in it is written by hand: `scripts/build-sbom.mjs` generates `public/sbom` (the 8 `*.spdx.json` documents and `sbom.json`, which the page renders at build time) from the release itself:
+
+- **Rust crates**: `Cargo.lock` at the release's tag, resolved per platform and edition with `cargo metadata`, with the licenses the crates declare. Dev-dependencies are left out.
+- **System packages and bundled software** (full edition): the release's `*-sources.txt` files, with versions, licenses and source links. Bundled software without a declared license gets the one GitHub detects in its repository.
+- **Checksums**: SHA-256 of every installer (the release's `.sha256` files) and of every crate (`Cargo.lock`).
+
+The page shows when the list was refreshed and links every input, the generator and the workflow run. Which crates go into which installer is coded in `rustParts()` of the generator, from the app's release workflows and Tauri configurations: change it when the app changes how it builds.
+
+To generate it locally (needs git, cargo, and network access to GitHub and crates.io; `GITHUB_TOKEN` raises the API rate limit):
+
+```sh
+npm run sbom                                      # the release the site offers; clones its tag into .sbom-src
+CD_TAG=v0.24.1 npm run sbom                       # a given release
+CD_SRC=C:\path\to\ContainerDesktop npm run sbom   # reuse a checkout of the release's tag
+```
+
+Without it the site still builds; the page then says that the list has not been generated.
 
 ## Updating for a release
 

@@ -16,6 +16,14 @@ const root = document.documentElement;
 const reduce = root.classList.contains('rm');
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 
+// The nav gets its background once the page has scrolled, with or without motion.
+const nav = document.querySelector<HTMLElement>('[data-nav]');
+if (nav) {
+  const navState = () => nav.toggleAttribute('data-scrolled', scrollY > 24);
+  addEventListener('scroll', navState, { passive: true });
+  navState();
+}
+
 interface Item {
   el: HTMLElement;
   scene: boolean;
@@ -68,7 +76,6 @@ if (reduce) {
 } else {
   let raf = 0;
   let last = 0;
-  const nav = document.querySelector<HTMLElement>('[data-nav]');
 
   const frame = (now: number) => {
     raf = 0;
@@ -94,7 +101,6 @@ if (reduce) {
 
     const max = root.scrollHeight - innerHeight;
     root.style.setProperty('--page', (max > 0 ? clamp(scrollY / max) : 0).toFixed(4));
-    nav?.toggleAttribute('data-scrolled', scrollY > 24);
     if (moving) raf = requestAnimationFrame(frame);
   };
   const kick = () => {
