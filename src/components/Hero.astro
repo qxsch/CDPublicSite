@@ -9,6 +9,12 @@ interface Props {
   release: Release;
 }
 const { release } = Astro.props;
+
+// Both install the full edition.
+const installs = [
+  { label: 'Windows 11', tool: 'winget', command: 'winget install qxsch.ContainerDesktop' },
+  { label: 'macOS 15+', tool: 'Homebrew', command: 'brew install --cask qxsch/tap/container-desktop-full' },
+];
 ---
 
 <section class="hero" id="top">
@@ -54,13 +60,19 @@ const { release } = Astro.props;
       </button>
     </div>
 
-    <p class="meta" data-reveal style="--d:4">
-      <span>Windows 11</span><span>macOS 13+</span>
-      <button class="copy" type="button" data-copy="winget install qxsch.ContainerDesktop" aria-label="Copy winget command">
-        <code>winget install qxsch.ContainerDesktop</code>
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 012-2h9"></path></svg>
-      </button>
-    </p>
+    <div class="meta" data-reveal style="--d:4">
+      {
+        installs.map((i) => (
+          <>
+            <span class="plat">{i.label}</span>
+            <button class="copy" type="button" data-copy={i.command} aria-label={`Copy ${i.tool} command`}>
+              <code>{i.command}</code>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></svg>
+            </button>
+          </>
+        ))
+      }
+    </div>
   </div>
 
   <div class="hero-window-wrap container">
@@ -192,19 +204,25 @@ const { release } = Astro.props;
     gap: 14px;
   }
   .meta {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto auto;
     justify-content: center;
     align-items: center;
-    gap: 10px 22px;
+    gap: 10px 14px;
     font-size: 14px;
     color: var(--text-3);
+  }
+  .plat {
+    justify-self: end;
+  }
+  .meta .copy {
+    justify-self: start;
   }
   .copy {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    height: 34px;
+    min-height: 34px;
     padding: 0 12px;
     border-radius: 10px;
     border: 1px solid var(--border);
@@ -220,10 +238,30 @@ const { release } = Astro.props;
   .copy code {
     font-family: var(--mono);
     font-size: 13px;
+    font-variant-ligatures: none;
   }
   .copy.done {
     color: var(--ok);
     border-color: rgba(52, 211, 153, 0.5);
+  }
+  /* Phones: each platform above its command, and a long command wraps inside its button. */
+  @media (max-width: 600px) {
+    .meta {
+      grid-template-columns: minmax(0, auto);
+      row-gap: 6px;
+    }
+    .plat,
+    .meta .copy {
+      justify-self: center;
+    }
+    .plat:not(:first-child) {
+      margin-top: 10px;
+    }
+    .copy {
+      max-width: 100%;
+      padding-block: 7px;
+      text-align: left;
+    }
   }
 
   /* ---- the app, rising ---- */
