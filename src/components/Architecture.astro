@@ -3,9 +3,6 @@ import { Image } from 'astro:assets';
 import dieUrl from '../assets/arch/die.webp?url';
 import boardUrl from '../assets/arch/board.webp?url';
 import deckUrl from '../assets/arch/deck.webp?url';
-import agentUrl from '../assets/arch/icon-agent.webp?url';
-import jobsUrl from '../assets/arch/icon-jobs.webp?url';
-import toolsUrl from '../assets/arch/icon-tools.webp?url';
 import screenUrl from '../assets/shots/overview.webp?url';
 import { asset } from '../lib/url';
 import { captions, chapters, tags, END } from '../data/arch';
@@ -22,7 +19,6 @@ const urls = {
   deck: deckUrl,
   screen: screenUrl,
   logo: asset('logo.svg'),
-  icons: { agent: agentUrl, jobs: jobsUrl, tools: toolsUrl },
 };
 
 const steps = captions.filter((c) => c.place !== 'center');

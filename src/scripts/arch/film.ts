@@ -15,7 +15,6 @@ export interface AssetUrls {
   deck: string;
   screen: string;
   logo: string;
-  icons: { agent: string; jobs: string; tools: string };
 }
 
 // The flight plan. Each key is a place the drone passes at a given point of the timeline: where it is, and where it looks.
@@ -84,17 +83,14 @@ export async function startFilm(root: HTMLElement, urls: AssetUrls) {
 
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 400);
 
-  const [die, board, deck, screen, logo, agent, jobs, tools] = await Promise.all([
+  const [die, board, deck, screen, logo] = await Promise.all([
     tx.loadTexture(urls.die),
     tx.loadTexture(urls.board),
     tx.loadTexture(urls.deck),
     tx.screenTex(urls.screen),
     tx.logoTex(urls.logo),
-    tx.loadTexture(urls.icons.agent),
-    tx.loadTexture(urls.icons.jobs),
-    tx.loadTexture(urls.icons.tools),
   ]);
-  const world = buildWorld({ die, board, deck, screen, logo, icons: { agent, jobs, tools } });
+  const world = buildWorld({ die, board, deck, screen, logo });
   scene.add(world.root);
 
   const key = new THREE.DirectionalLight(0xe8f0ff, 2.4);

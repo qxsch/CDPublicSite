@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { T } from '../../data/arch';
+import { terminal, layers, links } from './cells';
 import { clamp, easeInOut, easeOut, lerp, smooth, win } from './util';
 import * as tx from './textures';
 
@@ -10,7 +11,6 @@ export interface Assets {
   deck: THREE.Texture;
   screen: THREE.Texture;
   logo: THREE.Texture;
-  icons: { agent: THREE.Texture; jobs: THREE.Texture; tools: THREE.Texture };
 }
 
 const C = {
@@ -85,7 +85,6 @@ export function buildWorld(a: Assets) {
   const lidFades: Fade[] = [];
   const deckFades: Fade[] = [];
   const anchors = new Map<string, THREE.Object3D>();
-  const lights: { l: THREE.PointLight; base: number; f: (s: number) => number }[] = [];
 
   const aluMat = (list: Fade[], color = 0x16191f, rough = 0.34) => {
     const m = new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness: rough, clearcoat: 0.2, clearcoatRoughness: 0.35, envMapIntensity: 1.15, transparent: true });
@@ -347,36 +346,24 @@ export function buildWorld(a: Assets) {
   anchor('vmm', vmm.g, -1.8, 0.22, -0.3);
 
   const cellDefs = [
-    { x: -1.3, tone: C.agent, icon: a.icons.agent, id: 'cell1' },
-    { x: 0, tone: C.jobs, icon: a.icons.jobs, id: 'cell2' },
-    { x: 1.3, tone: C.tools, icon: a.icons.tools, id: 'cell3' },
+    { x: -1.3, tone: C.agent, model: terminal, id: 'cell1' },
+    { x: 0, tone: C.jobs, model: layers, id: 'cell2' },
+    { x: 1.3, tone: C.tools, model: links, id: 'cell3' },
   ];
   const cells = cellDefs.map((d, i) => {
-    const g = new THREE.Group();
+    const { g } = slab(1.06, 0.07, 1.06, d.tone, { r: 0.04 });
     g.position.x = d.x;
-    const base = slab(1.06, 0.07, 1.06, d.tone, { r: 0.04 });
-    g.add(base.g);
-    const glass = new THREE.Mesh(
-      new RoundedBoxGeometry(1.0, 1.3, 1.0, 4, 0.16),
-      new THREE.MeshPhysicalMaterial({ color: new THREE.Color(d.tone).multiplyScalar(0.25), metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.0, transparent: true, opacity: 0.2, depthWrite: false }),
-    );
-    glass.position.y = 0.72;
-    g.add(glass);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.icon, transparent: true, toneMapped: false, depthWrite: false }));
-    sprite.scale.setScalar(0.98);
-    sprite.position.y = 0.72;
-    g.add(sprite);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.glowTex(), color: d.tone, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    halo.scale.setScalar(1.8);
-    halo.position.y = 0.72;
-    g.add(halo);
-    const light = new THREE.PointLight(d.tone, 0, 6, 2);
-    light.position.y = 0.9;
-    g.add(light);
-    lights.push({ l: light, base: 9, f: (s) => smooth(win(s, T.sbx)) });
-    anchor(d.id, g, 0.55, 1.5, 0);
+    const model = d.model();
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.8), new THREE.MeshBasicMaterial({
+      map: tx.blobTex(), transparent: true, depthWrite: false,
+    }));
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.y = 0.076;
+    shade.renderOrder = 1;
+    g.add(model.g, shade);
+    anchor(d.id, g, 0.45, 1.16, 0);
     sbx.add(g);
-    return { g, sprite, halo, glass, base, i, tone: d.tone };
+    return { g, model, shade, i };
   });
   const sbxLayers = [
     { g: nvx.g, base: 0.22, dy: 1.8 },
@@ -564,9 +551,12 @@ export function buildWorld(a: Assets) {
     cells.forEach((c) => {
       const f = hump(win(s, T.focus[c.i]));
       c.g.position.y = 0.66 + 5.6 * sb + Math.sin(time * 1.3 + c.i * 2.1) * 0.03 * sb;
-      c.g.scale.setScalar(1 + 0.1 * f);
-      c.halo.material.opacity = 0.16 + 0.3 * f;
-      c.sprite.position.y = 0.72 + Math.sin(time * 1.6 + c.i) * 0.03;
+      const lift = Math.sin(time * 1.45 + c.i);
+      c.model.g.position.y = 0.56 + 0.02 * lift;
+      c.model.g.scale.setScalar(1 + 0.08 * f);
+      c.model.animate(time, sb);
+      c.shade.scale.setScalar(0.94 + 0.055 * lift);
+      c.shade.material.opacity = 0.85 - 0.1 * lift;
     });
     setGuides(sbxGuide, sbxGuidePos, 1.3, 0.9, 0.44, 0.66 + 5.6 * sb, 0.4 * sb);
 
@@ -609,7 +599,6 @@ export function buildWorld(a: Assets) {
     for (const g of faceGlow) {
       g.face.material.color.setScalar(lerp(0.7, 1.15, pw));
     }
-    for (const l of lights) l.l.intensity = l.base * l.f(s);
   }
 
   return {
