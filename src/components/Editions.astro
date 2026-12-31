@@ -20,7 +20,10 @@ const editions = [
     name: 'UI edition',
     text: 'Already on Rancher Desktop or Docker Desktop? Add the window, keep your engine.',
     points: ['A few MB on top of your setup', 'Works with dockerd (moby), Docker Desktop, Colima, OrbStack', 'The app updates itself'],
-    winget: 'winget install qxsch.ContainerDesktop.UI',
+    installs: [
+      { os: 'Windows', command: 'winget install qxsch.ContainerDesktop.UI' },
+      { os: 'macOS', command: 'brew install --cask qxsch/tap/container-desktop' },
+    ],
   },
   {
     id: 'full',
@@ -28,7 +31,10 @@ const editions = [
     name: 'Full edition',
     text: 'One installer. The UI and its own engine, nothing else to set up.',
     points: ['Docker Engine in WSL 2, or a Lima VM on macOS', 'docker, Compose and buildx on your PATH', 'Engine and UI update together'],
-    winget: 'winget install qxsch.ContainerDesktop',
+    installs: [
+      { os: 'Windows', command: 'winget install qxsch.ContainerDesktop' },
+      { os: 'macOS', command: 'brew install --cask qxsch/tap/container-desktop-full' },
+    ],
     featured: true,
   },
 ] as const;
@@ -73,12 +79,14 @@ const editions = [
                 );
               })}
             </div>
-            {e.winget && (
-              <button class="copy" type="button" data-copy={e.winget} aria-label={`Copy: ${e.winget}`}>
-                <code>{e.winget}</code>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></svg>
-              </button>
-            )}
+            <div class="installs">
+              {e.installs.map((i) => (
+                <button class="copy" type="button" data-copy={i.command} aria-label={`Copy ${i.os} command: ${i.command}`}>
+                  <code>{i.command}</code>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></svg>
+                </button>
+              ))}
+            </div>
           </article>
         ))
       }
@@ -208,6 +216,10 @@ const editions = [
   .dl:hover .arr {
     color: var(--accent);
     transform: translateY(2px);
+  }
+  .installs {
+    display: grid;
+    gap: 10px;
   }
   .copy {
     display: flex;
