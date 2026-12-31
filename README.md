@@ -11,7 +11,7 @@ The public site for [Container Desktop](https://github.com/qxsch/ContainerDeskto
 3. **site**: downloads the demo into `public/demo` and the SBOM into `public/sbom`, runs `npm run build` and uploads `dist` as the Pages artifact. The latest release (version and download links) is read from the GitHub API at build time. Pre-releases and drafts are never offered, and neither is a release that was published less than 2 hours ago (`MIN_RELEASE_AGE_MS` in `src/lib/release.ts`): the one before it is offered until it has had time to settle. The browser applies the same rule when it refreshes the version and links.
 4. **deploy**: publishes the artifact to Pages (skipped on pull requests, which only build).
 
-It runs on every push to `main`, daily at 04:17 UTC (so new app commits and releases show up without touching this repo), on pull requests (build only), by hand, and on demand from the app repo:
+It runs on every push to `main`, every Saturday at 04:17 UTC (so new app commits and releases show up without touching this repo), on pull requests (build only), by hand, and on demand from the app repo:
 
 ```sh
 gh workflow run deploy.yml -f app_ref=v0.30.0      # build the demo from a tag, branch or commit
@@ -67,7 +67,7 @@ Without it the site still builds; the page then says that the list has not been 
 
 ## Updating for a release
 
-Most of it follows the latest GitHub release by itself: version, download links, the star count and the demo (rebuilt daily). The story is edited in `src/data/story.ts`; its screenshots live in `src/assets/shots` (dark theme, 1440x1000 at 2x).
+Most of it follows the latest GitHub release by itself: version, download links, the star count and the demo (rebuilt weekly). The story is edited in `src/data/story.ts`; its screenshots live in `src/assets/shots` (dark theme, 1440x1000 at 2x).
 
 The two films in `public/media` are encoded from the Hyperframes sources of the product tour and the "what's new" film. The player offers the other film when one ends, so the two play back and forth (`Films.astro` and the films block in `src/scripts/main.ts`). The offer calls the second film "What's new in 0.20.0" (`offer` in the `films` list of `Films.astro`), so change that text when the film is cut again for a later release.
 

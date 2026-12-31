@@ -13,7 +13,7 @@ on:
         default: main
   # Pick up new commits and releases of the app without touching this repo.
   schedule:
-    - cron: "17 4 * * *"
+    - cron: "17 4 * * 6"
   # Let qxsch/ContainerDesktop trigger a rebuild, for example after a release or a push to its main:
   #   gh api repos/qxsch/CDPublicSite/dispatches -f event_type=app-updated -f 'client_payload[ref]=main'
   repository_dispatch:
