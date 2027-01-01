@@ -13,9 +13,12 @@ import security from '../assets/shots/security.webp';
 import topology from '../assets/shots/topology.webp';
 import trace from '../assets/shots/trace.webp';
 import azure from '../assets/shots/azure.webp';
+import identities from '../assets/shots/identities.webp';
+import identityRequests from '../assets/shots/identity-requests.webp';
 import mcp from '../assets/shots/mcp.webp';
 import agents from '../assets/shots/agents.webp';
 import sandboxes from '../assets/shots/sandboxes.webp';
+import credentials from '../assets/shots/credentials.webp';
 
 export interface Screen {
   image: ImageMetadata;
@@ -117,12 +120,27 @@ export const chapters: Chapter[] = [
     ],
   },
   {
-    id: 'agents',
+    id: 'identities',
     num: '06',
+    kicker: 'Managed identities',
+    title: ['Azure tokens.', 'No secret inside.'],
+    text: 'Give a container an Entra ID service principal and it gets tokens from 169.254.169.254, just like on an Azure VM. Your code runs unchanged, and the secret never leaves your machine.',
+    chips: ['Azure SDKs unchanged', 'Secret in your OS store', 'Renewed automatically'],
+    badge: 'Full edition, built-in engine',
+    g1: '#38bdf8',
+    g2: '#34d399',
+    screens: [
+      { image: identities, alt: 'Identities page with two service principals and the identity assigned to each running container', label: 'Identities' },
+      { image: identityRequests, alt: 'Containers with their assigned identity and the recent token requests they made', label: 'Tokens' },
+    ],
+  },
+  {
+    id: 'agents',
+    num: '07',
     kicker: 'Agents & sandboxes',
     title: ['Bring your', 'own agent.'],
-    text: 'Pair GitHub Copilot, Claude Code or any MCP client, and approve what it may do. Or give it a real microVM to play in.',
-    chips: ['Three sandbox modes', 'MCP built in', 'Approvals'],
+    text: 'Pair GitHub Copilot, Claude Code or any MCP client, and approve what it may do. Or give it a real microVM, with network rules and credentials it can use but never read.',
+    chips: ['Three sandbox modes', 'MCP built in', 'Network rules', 'Secret-free calls'],
     badge: 'Sandboxes are experimental',
     g1: '#a78bfa',
     g2: '#22d3ee',
@@ -130,6 +148,7 @@ export const chapters: Chapter[] = [
       { image: mcp, alt: 'MCP page with paired clients and permissions', label: 'MCP' },
       { image: agents, alt: 'Sandbox agents: run an agent inside, give it disposable jobs or tools', label: 'Agents' },
       { image: sandboxes, alt: 'Sandbox instances with their profiles and resources', label: 'Sandboxes' },
+      { image: credentials, alt: 'Sandbox credentials: where each secret comes from, where it may be sent and which profiles use it', label: 'Credentials' },
     ],
   },
 ];

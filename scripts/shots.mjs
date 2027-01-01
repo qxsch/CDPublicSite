@@ -224,6 +224,34 @@ const shots = {
   },
 
   async agents() { await go('Agents', 2200); await snap('agents'); },
+
+  async identities() {
+    await go('Identities', 2200); await snap('identities');
+    await page.locator('main, .main').first().evaluate((el) => {
+      for (const s of [el, ...el.querySelectorAll('*')]) if (s.scrollHeight > s.clientHeight + 40 && getComputedStyle(s).overflowY !== 'visible') s.scrollTop = s.scrollHeight;
+    });
+    await page.waitForTimeout(900); await snap('identity-requests');
+  },
+
+  async credentials() { await go('Credentials', 2200); await snap('credentials'); },
+
+  // The profile editor, scrolled to the network rules of shop-ci and to the calls of model-dev.
+  async rules() {
+    const edit = async (name, anchor) => {
+      await go('Profiles', 1500);
+      const row = page.locator('tr', { hasText: name }).first();
+      await row.hover(); await page.waitForTimeout(250);
+      await row.locator('button[title="Edit"]').click(); await page.waitForTimeout(1500);
+      const body = page.locator('.modal .modal-body').first();
+      await body.evaluate((el, a) => {
+        const t = [...el.querySelectorAll('*')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === a));
+        el.scrollTop += t.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+      }, anchor);
+      await page.waitForTimeout(900);
+    };
+    await edit('shop-ci', 'Unmatched traffic'); await snap('sandbox-rules'); await esc();
+    await edit('model-dev', 'Calls'); await snap('sandbox-calls'); await esc();
+  },
   async resources() { await go('Resources', 2200); await snap('resources'); },
 
   // The Overview with everything that moves removed, plus where each of those things sits (src/data/overview-live.json).
